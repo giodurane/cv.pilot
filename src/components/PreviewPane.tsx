@@ -37,9 +37,10 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
     if (!stage) return;
 
     const computeFit = () => {
-      const availableWidth = Math.max(320, stage.clientWidth - 48);
-      const calculated = Math.min(1, Math.max(0.45, availableWidth / dims.width));
-      setFitZoom(Number(calculated.toFixed(2)));
+      const padding = stage.clientWidth < 500 ? 16 : 44;
+      const availableWidth = Math.max(260, stage.clientWidth - padding);
+      const calculated = Math.min(1, Math.max(0.3, availableWidth / dims.width));
+      setFitZoom(Number(calculated.toFixed(3)));
     };
 
     computeFit();
@@ -86,11 +87,12 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
         }}
       >
         <div className="preview-toolbar">
-          <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)' }}>
-            {dims.label}
+          <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
+            {pageFormat}
+            <span className="hide-xs">{pageFormat === 'Letter' ? ' · 8.5×11 in' : ' · 210×297 mm'}</span>
           </span>
           <span className={`page-metric mono ${pageCount > 2 ? 'multi' : ''}`}>
-            {pageCount === 1 ? '1 página' : `${pageCount} páginas`}
+            {pageCount === 1 ? '1 pág.' : `${pageCount} págs.`}
           </span>
         </div>
 

@@ -75,8 +75,21 @@ export function App() {
 
   const [leftTab, setLeftTab] = useState<LeftTab>('form');
   const [rightTab, setRightTab] = useState<RightTab>('preview');
+  const [mobileView, setMobileView] = useState<'form' | 'html' | 'preview' | 'ats' | 'plaintext'>('preview');
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const handleSelectMobileView = useCallback(
+    (view: 'form' | 'html' | 'preview' | 'ats' | 'plaintext') => {
+      setMobileView(view);
+      if (view === 'form' || view === 'html') {
+        setLeftTab(view);
+      } else {
+        setRightTab(view);
+      }
+    },
+    []
+  );
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -214,6 +227,7 @@ export function App() {
       setIsCustomHtml(true);
       setLeftTab('html');
       setRightTab('preview');
+      setMobileView('html');
       showToast(`HTML importado: ${filename}`);
     },
     [showToast]
@@ -221,6 +235,7 @@ export function App() {
 
   const atsBadgeClass =
     atsReport.errorCount > 0 ? 'error' : atsReport.warningCount > 0 ? 'warn' : 'pass';
+  const isMobileLeftActive = mobileView === 'form' || mobileView === 'html';
 
   return (
     <div className="app-shell">
@@ -231,16 +246,72 @@ export function App() {
         onPageFormatChange={handlePageFormatChange}
         onLoadPreset={handleLoadPreset}
         atsReport={atsReport}
-        onOpenAtsInspector={() => setRightTab('ats')}
+        onOpenAtsInspector={() => {
+          setRightTab('ats');
+          setMobileView('ats');
+        }}
         onExportPdf={handleExportPdfClick}
         onDownloadHtml={handleDownloadHtml}
         onImportHtml={handleImportHtml}
       />
 
+      {/* Mobile & portrait tablet unified navigation bar */}
+      <nav className="mobile-tab-strip" aria-label="Navegación principal móvil">
+        <button
+          id="mtab-preview"
+          type="button"
+          className={`tab-btn ${mobileView === 'preview' ? 'active' : ''}`}
+          onClick={() => handleSelectMobileView('preview')}
+        >
+          <Eye size={14} />
+          <span>Vista Previa</span>
+        </button>
+        <button
+          id="mtab-form"
+          type="button"
+          className={`tab-btn ${mobileView === 'form' ? 'active' : ''}`}
+          onClick={() => handleSelectMobileView('form')}
+        >
+          <SlidersHorizontal size={14} />
+          <span>Formulario</span>
+        </button>
+        <button
+          id="mtab-html"
+          type="button"
+          className={`tab-btn ${mobileView === 'html' ? 'active' : ''}`}
+          onClick={() => handleSelectMobileView('html')}
+        >
+          <Code2 size={14} />
+          <span>HTML</span>
+        </button>
+        <button
+          id="mtab-ats"
+          type="button"
+          className={`tab-btn ${mobileView === 'ats' ? 'active' : ''}`}
+          onClick={() => handleSelectMobileView('ats')}
+        >
+          <ShieldCheck size={14} />
+          <span>ATS</span>
+          <span className={`tab-badge ${atsBadgeClass}`}>{atsReport.score}</span>
+        </button>
+        <button
+          id="mtab-plaintext"
+          type="button"
+          className={`tab-btn ${mobileView === 'plaintext' ? 'active' : ''}`}
+          onClick={() => handleSelectMobileView('plaintext')}
+        >
+          <FileText size={14} />
+          <span>Texto ATS</span>
+        </button>
+      </nav>
+
       <main className="workspace">
         {/* LEFT PANE: DUAL FORM + HTML CODE EDITOR */}
-        <section className="pane pane-left" aria-label="Editor de contenido y HTML">
-          <div className="pane-header">
+        <section
+          className={`pane pane-left ${isMobileLeftActive ? 'mobile-active' : 'mobile-hidden'}`}
+          aria-label="Editor de contenido y HTML"
+        >
+          <div className="pane-header desktop-pane-header">
             <div className="tab-bar" role="tablist">
               <button
                 id="tab-form"
@@ -248,7 +319,7 @@ export function App() {
                 type="button"
                 aria-selected={leftTab === 'form'}
                 className={`tab-btn ${leftTab === 'form' ? 'active' : ''}`}
-                onClick={() => setLeftTab('form')}
+                onClick={() => handleSelectMobileView('form')}
               >
                 <SlidersHorizontal size={14} />
                 <span>Formulario Piloto</span>
@@ -259,7 +330,7 @@ export function App() {
                 type="button"
                 aria-selected={leftTab === 'html'}
                 className={`tab-btn ${leftTab === 'html' ? 'active' : ''}`}
-                onClick={() => setLeftTab('html')}
+                onClick={() => handleSelectMobileView('html')}
               >
                 <Code2 size={14} />
                 <span>Editor HTML</span>
@@ -290,8 +361,11 @@ export function App() {
         </section>
 
         {/* RIGHT PANE: LIVE PREVIEW + ATS VALIDATOR + PLAIN TEXT VIEW */}
-        <section className="pane pane-right" aria-label="Vista previa y diagnóstico ATS">
-          <div className="pane-header">
+        <section
+          className={`pane pane-right ${!isMobileLeftActive ? 'mobile-active' : 'mobile-hidden'}`}
+          aria-label="Vista previa y diagnóstico ATS"
+        >
+          <div className="pane-header desktop-pane-header">
             <div className="tab-bar" role="tablist">
               <button
                 id="tab-preview"
@@ -299,7 +373,7 @@ export function App() {
                 type="button"
                 aria-selected={rightTab === 'preview'}
                 className={`tab-btn ${rightTab === 'preview' ? 'active' : ''}`}
-                onClick={() => setRightTab('preview')}
+                onClick={() => handleSelectMobileView('preview')}
               >
                 <Eye size={14} />
                 <span>Vista Previa PDF</span>
@@ -311,7 +385,7 @@ export function App() {
                 type="button"
                 aria-selected={rightTab === 'ats'}
                 className={`tab-btn ${rightTab === 'ats' ? 'active' : ''}`}
-                onClick={() => setRightTab('ats')}
+                onClick={() => handleSelectMobileView('ats')}
               >
                 <ShieldCheck size={14} />
                 <span>Validador ATS</span>
@@ -324,7 +398,7 @@ export function App() {
                 type="button"
                 aria-selected={rightTab === 'plaintext'}
                 className={`tab-btn ${rightTab === 'plaintext' ? 'active' : ''}`}
-                onClick={() => setRightTab('plaintext')}
+                onClick={() => handleSelectMobileView('plaintext')}
               >
                 <FileText size={14} />
                 <span>Así lo lee un ATS</span>
