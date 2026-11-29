@@ -1,0 +1,134 @@
+export type TemplateId = 'easa-classic' | 'faa-major' | 'cadet-frozen-atpl';
+
+export type PageFormat = 'A4' | 'Letter';
+
+export type LeftTab = 'form' | 'html';
+export type RightTab = 'preview' | 'ats' | 'plaintext';
+
+export interface TypeRating {
+  id: string;
+  aircraft: string;
+  role: string;
+  status: string;
+  validUntil: string;
+}
+
+export interface AircraftHours {
+  id: string;
+  aircraft: string;
+  hours: string;
+  role: string;
+}
+
+export interface FlightExperience {
+  id: string;
+  operator: string;
+  role: string;
+  aircraft: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  highlights: string[];
+}
+
+export interface AviationEducation {
+  id: string;
+  institution: string;
+  program: string;
+  location: string;
+  period: string;
+  details: string;
+}
+
+export interface CertificationItem {
+  id: string;
+  name: string;
+  detail: string;
+}
+
+export interface PilotCVData {
+  personal: {
+    fullName: string;
+    rankTitle: string;
+    location: string;
+    email: string;
+    phone: string;
+    linkedin: string;
+    nationality: string;
+    rightToWork: string;
+    availability: string;
+  };
+  licenses: {
+    authority: string;
+    licenseType: string;
+    licenseNumber: string;
+    medicalClass: string;
+    icaoEnglish: string;
+    endorsements: string;
+    typeRatings: TypeRating[];
+  };
+  flightHours: {
+    totalTime: string;
+    pic: string;
+    picus: string;
+    sic: string;
+    multiEngine: string;
+    multiPilot: string;
+    jetTurbine: string;
+    ifr: string;
+    night: string;
+    simulator: string;
+    breakdown: AircraftHours[];
+  };
+  summary: string;
+  experience: FlightExperience[];
+  education: AviationEducation[];
+  certifications: CertificationItem[];
+  languages: string;
+}
+
+export type AtsCheckStatus = 'pass' | 'warning' | 'error';
+export type AtsCheckCategory = 'structure' | 'formatting' | 'aviation';
+
+export interface AtsCheckItem {
+  id: string;
+  title: string;
+  category: AtsCheckCategory;
+  status: AtsCheckStatus;
+  impact: number;
+  message: string;
+  suggestion?: string;
+}
+
+export interface AtsReport {
+  score: number;
+  grade: 'excellent' | 'good' | 'needs-work' | 'critical';
+  gradeLabel: string;
+  checks: AtsCheckItem[];
+  extractedText: string;
+  wordCount: number;
+  charCount: number;
+  detectedKeywords: string[];
+  missingKeywords: string[];
+  errorCount: number;
+  warningCount: number;
+  passCount: number;
+}
+
+export interface TemplateMetadata {
+  id: TemplateId;
+  name: string;
+  shortName: string;
+  region: string;
+  defaultPageFormat: PageFormat;
+  description: string;
+}
+
+export interface PilotPreset {
+  id: string;
+  label: string;
+  description: string;
+  recommendedTemplate: TemplateId;
+  recommendedFormat: PageFormat;
+  data: PilotCVData;
+}

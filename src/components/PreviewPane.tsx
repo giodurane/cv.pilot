@@ -1,0 +1,191 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
+import type { PageFormat } from '../types/pilot';
+import { buildPrintableHtml } from '../utils/printPdf';
+
+interface PreviewPaneProps {
+  html: string;
+  pageFormat: PageFormat;
+}
+
+// Exact CSS pixel equivalents at 96 DPI:
+// A4: 210mm x 297mm = 794px x 1123px
+// US Letter: 8.5in x 11in = 816px x 1056px
+const PAGE_DIMENSIONS: Record<PageFormat, { width: number; height: number; label: string }> = {
+  A4: { width: 794, height: 1123, label: 'A4 · 210×297 mm' },
+  Letter: { width: 816, height: 1056, label: 'US Letter · 8.5×11 in' },
+};
+
+export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) => {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const [zoomMode, setZoomMode] = useState<'fit' | 'manual'>('fit');
+  const [manualZoom, setManualZoom] = useState(0.85);
+  const [fitZoom, setFitZoom] = useState(0.75);
+  const [measuredHeight, setMeasuredHeight] = useState<number>(0);
+
+  const dims = PAGE_DIMENSIONS[pageFormat];
+  const effectiveZoom = zoomMode === 'fit' ? fitZoom : manualZoom;
+  const contentHeight = Math.max(dims.height, measuredHeight);
+
+  const srcDoc = useMemo(() => buildPrintableHtml(html, pageFormat), [html, pageFormat]);
+
+  // Auto-calculate responsive fit zoom whenever container resizes or page format changes
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const computeFit = () => {
+      const availableWidth = Math.max(320, stage.clientWidth - 48);
+      const calculated = Math.min(1, Math.max(0.45, availableWidth / dims.width));
+      setFitZoom(Number(calculated.toFixed(2)));
+    };
+
+    computeFit();
+    const observer = new ResizeObserver(computeFit);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [dims.width]);
+
+  const measureIframeHeight = () => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const bodyHeight = doc.body?.scrollHeight ?? 0;
+      const docHeight = doc.documentElement?.scrollHeight ?? 0;
+      setMeasuredHeight(Math.max(bodyHeight, docHeight));
+    } catch {
+      setMeasuredHeight(0);
+    }
+  };
+
+  const pageCount = Math.max(1, Math.ceil((contentHeight - 8) / dims.height));
+  const scaledHeight = Math.ceil(contentHeight * effectiveZoom);
+  const scaledWidth = Math.ceil(dims.width * effectiveZoom);
+
+  const pageBreakPositions: number[] = [];
+  for (let p = 1; p < pageCount; p++) {
+    pageBreakPositions.push(p * dims.height);
+  }
+
+  return (
+    <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          padding: '7px 14px',
+          background: 'var(--bg-subtle)',
+          borderBottom: '1px solid var(--border-light)',
+          flexShrink: 0,
+        }}
+      >
+        <div className="preview-toolbar">
+          <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)' }}>
+            {dims.label}
+          </span>
+          <span className={`page-metric mono ${pageCount > 2 ? 'multi' : ''}`}>
+            {pageCount === 1 ? '1 página' : `${pageCount} páginas`}
+          </span>
+        </div>
+
+        <div className="preview-toolbar">
+          <div className="zoom-control">
+            <button
+              type="button"
+              className="zoom-btn"
+              title="Alejar"
+              onClick={() => {
+                setZoomMode('manual');
+                setManualZoom((z) => Math.max(0.45, Number((z - 0.1).toFixed(2))));
+              }}
+            >
+              <Minus size={12} />
+            </button>
+            <span className="mono" style={{ fontSize: '11.5px', padding: '0 6px', fontWeight: 600 }}>
+              {Math.round(effectiveZoom * 100)}%
+            </span>
+            <button
+              type="button"
+              className="zoom-btn"
+              title="Acercar"
+              onClick={() => {
+                setZoomMode('manual');
+                setManualZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))));
+              }}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setZoomMode('fit')}
+            title="Ajustar al ancho del panel"
+          >
+            <RotateCcw size={12} />
+            <span>Ajustar</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="preview-stage" ref={stageRef}>
+        <div
+          style={{
+            width: `${scaledWidth}px`,
+            height: `${scaledHeight}px`,
+            position: 'relative',
+            flexShrink: 0,
+          }}
+        >
+          <div
+            className="paper-scale-wrapper"
+            style={{
+              width: `${dims.width}px`,
+              height: `${contentHeight}px`,
+              transform: `scale(${effectiveZoom})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            <div
+              className="paper-sheet"
+              style={{
+                width: `${dims.width}px`,
+                minHeight: `${dims.height}px`,
+                height: `${contentHeight}px`,
+              }}
+            >
+              <iframe
+                ref={iframeRef}
+                id="cv-preview-iframe"
+                title="Vista previa del currículum aeronáutico"
+                className="paper-iframe"
+                style={{ height: `${contentHeight}px` }}
+                sandbox="allow-same-origin"
+                srcDoc={srcDoc}
+                onLoad={measureIframeHeight}
+              />
+
+              {pageBreakPositions.map((topPx, idx) => (
+                <div
+                  key={`pb-${idx}`}
+                  className="page-break-guide"
+                  style={{ top: `${topPx}px` }}
+                >
+                  <span className="page-break-tag mono">
+                    Salto aprox. Página {idx + 1} → {idx + 2}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

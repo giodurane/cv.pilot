@@ -1,0 +1,132 @@
+import React, { useMemo, useState } from 'react';
+import CodeMirror from '@uiw/react-codemirror';
+import { html as htmlLang } from '@codemirror/lang-html';
+import { EditorView } from '@codemirror/view';
+import { Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
+import { AVIATION_SNIPPETS } from '../templates/renderTemplates';
+
+interface HtmlEditorPaneProps {
+  value: string;
+  onChange: (nextHtml: string) => void;
+  isCustomHtml: boolean;
+  onResyncFromForm: () => void;
+}
+
+export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
+  value,
+  onChange,
+  isCustomHtml,
+  onResyncFromForm,
+}) => {
+  const [copied, setCopied] = useState(false);
+
+  const extensions = useMemo(
+    () => [
+      htmlLang({ autoCloseTags: true, matchClosingTags: true }),
+      EditorView.lineWrapping,
+    ],
+    []
+  );
+
+  const lineCount = useMemo(() => value.split('\n').length, [value]);
+
+  const handleInsertSnippet = (snippetCode: string) => {
+    const closingMainIdx = value.lastIndexOf('</main>');
+    if (closingMainIdx !== -1) {
+      const updated = `${value.slice(0, closingMainIdx)}\n${snippetCode}\n  ${value.slice(closingMainIdx)}`;
+      onChange(updated);
+      return;
+    }
+
+    const closingBodyIdx = value.lastIndexOf('</body>');
+    if (closingBodyIdx !== -1) {
+      const updated = `${value.slice(0, closingBodyIdx)}\n${snippetCode}\n${value.slice(closingBodyIdx)}`;
+      onChange(updated);
+      return;
+    }
+
+    onChange(`${value}\n\n${snippetCode}`);
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  return (
+    <div className="html-editor-wrap">
+      <div className="snippet-bar">
+        <div className="snippet-group">
+          <span className="snippet-label">
+            <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />
+            Bloques ATS:
+          </span>
+          {AVIATION_SNIPPETS.map((snippet) => (
+            <button
+              key={snippet.id}
+              type="button"
+              className="snippet-chip"
+              title={snippet.description}
+              onClick={() => handleInsertSnippet(snippet.code)}
+            >
+              {snippet.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="snippet-group">
+          {isCustomHtml && (
+            <button
+              id="resync-html-btn"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onResyncFromForm}
+              title="Regenerar el HTML limpio usando los datos del formulario y la plantilla activa"
+            >
+              <RefreshCw size={12} />
+              <span>Regenerar desde formulario</span>
+            </button>
+          )}
+          <button
+            id="copy-html-btn"
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleCopy}
+          >
+            {copied ? <Check size={12} /> : <Copy size={12} />}
+            <span>{copied ? 'Copiado' : 'Copiar HTML'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="codemirror-host" id="html-code-editor">
+        <CodeMirror
+          value={value}
+          height="100%"
+          extensions={extensions}
+          onChange={onChange}
+          basicSetup={{
+            lineNumbers: true,
+            highlightActiveLineGutter: true,
+            foldGutter: true,
+            autocompletion: true,
+            bracketMatching: true,
+            closeBrackets: true,
+          }}
+        />
+      </div>
+
+      <div className="html-statusbar">
+        <span>HTML5 + CSS (Preview aislado y exportación PDF vectorial)</span>
+        <span className="mono">
+          {lineCount} líneas · {value.length.toLocaleString('es-ES')} caracteres
+        </span>
+      </div>
+    </div>
+  );
+};
