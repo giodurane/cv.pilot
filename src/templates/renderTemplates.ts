@@ -50,6 +50,7 @@ interface SharedCopy {
   validUntilCadet: string;
   hoursUnit: string;
   hoursByAircraft: string;
+  otherExperience: string;
   templates: Record<TemplateId, TemplateSectionCopy>;
 }
 
@@ -62,6 +63,7 @@ const COPY: Record<Language, SharedCopy> = {
     validUntilCadet: 'Válida hasta',
     hoursUnit: 'horas',
     hoursByAircraft: 'Desglose por Tipo de Aeronave',
+    otherExperience: 'Otra Experiencia Profesional',
     templates: {
       'easa-classic': {
         summary: 'Perfil Profesional',
@@ -116,6 +118,7 @@ const COPY: Record<Language, SharedCopy> = {
     validUntilCadet: 'Valid until',
     hoursUnit: 'hrs',
     hoursByAircraft: 'Flight Hours by Aircraft Type',
+    otherExperience: 'Other Professional Experience',
     templates: {
       'easa-classic': {
         summary: 'Professional Profile',
@@ -631,17 +634,26 @@ export function renderPilotTemplate(
   const spec = TEMPLATE_SPECS[templateId];
   const t = copy.templates[templateId];
 
+  const aviationExp = data.experience.filter((e) => e.category !== 'non-aviation');
+  const nonAviationExp = data.experience.filter((e) => e.category === 'non-aviation');
+
   const experienceBlock = renderExperienceSection(
-    data.experience,
+    aviationExp,
     t.experience,
     copy,
     spec.includeFleetInExperienceMeta
   );
+  const nonAviationBlock = renderExperienceSection(
+    nonAviationExp.map((e) => ({ ...e, aircraft: '' })),
+    copy.otherExperience,
+    copy,
+    false
+  );
   const educationBlock = renderEducationSection(data.education, t.education);
 
   const orderedCareerBlocks = spec.educationBeforeExperience
-    ? [educationBlock, experienceBlock]
-    : [experienceBlock, educationBlock];
+    ? [educationBlock, experienceBlock, nonAviationBlock]
+    : [experienceBlock, nonAviationBlock, educationBlock];
 
   const sections = [
     renderHeaderBlock(data.personal, spec.contactSeparator),

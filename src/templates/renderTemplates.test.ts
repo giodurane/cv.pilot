@@ -80,6 +80,32 @@ describe('renderPilotTemplate', () => {
     expect(html).not.toContain('PICUS');
     expect(html).toContain('<th scope="col">Total Time (TT)</th>');
   });
+
+  it('renders non-aviation roles in a separate Other Professional Experience section in EN and ES', () => {
+    const dataEn = structuredClone(PILOT_PRESETS[0].data.en);
+    dataEn.experience.push({
+      id: 'exp-non-av',
+      category: 'non-aviation',
+      operator: 'Global Logistics Corp',
+      role: 'Operations Team Lead',
+      aircraft: '',
+      location: 'Madrid, Spain',
+      startDate: '01/2017',
+      endDate: '02/2020',
+      highlights: ['Led a 12-person operations team under strict SLA deadlines.'],
+    });
+
+    const htmlEn = renderPilotTemplate('easa-classic', dataEn, 'A4', 'en');
+    expect(htmlEn).toContain('<h2>Flight &amp; Airline Experience</h2>');
+    expect(htmlEn).toContain('<h2>Other Professional Experience</h2>');
+    expect(htmlEn).toContain('Operations Team Lead');
+    expect(htmlEn).toContain('Global Logistics Corp | Madrid, Spain | 01/2017 – 02/2020');
+    expect(analyzeHtmlForAts(htmlEn, 'en').score).toBe(100);
+
+    const htmlEs = renderPilotTemplate('easa-classic', dataEn, 'A4', 'es');
+    expect(htmlEs).toContain('<h2>Otra Experiencia Profesional</h2>');
+    expect(analyzeHtmlForAts(htmlEs, 'es').score).toBe(100);
+  });
 });
 
 describe('syncKnownFieldsFromHtml', () => {

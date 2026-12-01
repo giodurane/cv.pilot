@@ -88,10 +88,16 @@ export interface AppStrings {
     experienceTitle: string;
     experienceDesc: string;
     addRole: string;
+    addNonAviationRole: string;
+    aviationRoleTag: string;
+    nonAviationRoleTag: string;
+    roleCategoryAria: string;
     experienceItem: string;
     deleteExperience: string;
     roleRank: string;
+    jobTitle: string;
     operator: string;
+    companyOrg: string;
     fleetAircraft: string;
     baseLocation: string;
     startDate: string;
@@ -99,6 +105,7 @@ export interface AppStrings {
     highlightsLabel: string;
     addBullet: string;
     bulletPlaceholder: string;
+    nonAviationBulletPlaceholder: string;
     deleteBullet: string;
     educationTitle: string;
     educationDesc: string;
@@ -285,14 +292,20 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       aircraftModel: 'Modelo de aeronave',
       hoursLabel: 'Horas',
       roleLabel: 'Rol (PIC / SFO / FO / Dual)',
-      experienceTitle: 'Experiencia de Vuelo y Operaciones',
+      experienceTitle: 'Experiencia Laboral y de Vuelo',
       experienceDesc:
-        'Orden cronológico inverso con logros concretos (flota, operaciones, LVO/PBN, line checks).',
-      addRole: 'Añadir puesto',
+        'Incluye puestos de aviación y experiencia profesional no aeronáutica (se mostrarán en secciones separadas para máxima claridad ATS).',
+      addRole: 'Puesto Vuelo',
+      addNonAviationRole: 'No Aviación',
+      aviationRoleTag: 'Aviación',
+      nonAviationRoleTag: 'No aviación',
+      roleCategoryAria: 'Tipo de experiencia',
       experienceItem: 'Experiencia',
       deleteExperience: 'Eliminar experiencia',
       roleRank: 'Puesto / Rango',
+      jobTitle: 'Puesto / Cargo',
       operator: 'Aerolínea / Operador',
+      companyOrg: 'Empresa / Organización',
       fleetAircraft: 'Flota / Aeronave',
       baseLocation: 'Base / Ubicación',
       startDate: 'Inicio',
@@ -301,6 +314,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       addBullet: 'Añadir viñeta',
       bulletPlaceholder:
         'Describe responsabilidades operacionales, procedimientos o logros medibles...',
+      nonAviationBulletPlaceholder:
+        'Describe logros transferibles: liderazgo, trabajo en equipo, gestión bajo presión o atención al cliente...',
       deleteBullet: 'Eliminar viñeta',
       educationTitle: 'Formación Aeronáutica (ATO) y Académica',
       educationDesc:
@@ -494,14 +509,20 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       aircraftModel: 'Aircraft model',
       hoursLabel: 'Hours',
       roleLabel: 'Role (PIC / SFO / FO / Dual)',
-      experienceTitle: 'Airline & Flight Experience',
+      experienceTitle: 'Flight & Professional Experience',
       experienceDesc:
-        'Reverse chronological order with concrete operational achievements (fleet, LVO/PBN, line checks).',
-      addRole: 'Add Role',
+        'Add both aviation positions and non-aviation roles (rendered in separate sections for clear airline ATS scanning).',
+      addRole: 'Flight Role',
+      addNonAviationRole: 'Non-Aviation',
+      aviationRoleTag: 'Aviation',
+      nonAviationRoleTag: 'Non-Aviation',
+      roleCategoryAria: 'Experience category',
       experienceItem: 'Experience',
       deleteExperience: 'Remove experience',
       roleRank: 'Position / Rank',
+      jobTitle: 'Job Title / Role',
       operator: 'Airline / Operator',
+      companyOrg: 'Company / Organization',
       fleetAircraft: 'Fleet / Aircraft',
       baseLocation: 'Base / Location',
       startDate: 'Start',
@@ -510,6 +531,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       addBullet: 'Add bullet',
       bulletPlaceholder:
         'Describe operational responsibilities, procedures, or measurable achievements...',
+      nonAviationBulletPlaceholder:
+        'Highlight transferable skills: leadership, teamwork, high-pressure operations, or customer service...',
       deleteBullet: 'Remove bullet',
       educationTitle: 'Flight Training (ATO) & Education',
       educationDesc:

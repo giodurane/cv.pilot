@@ -22,8 +22,11 @@ export interface AircraftHours {
   role: string;
 }
 
+export type ExperienceCategory = 'aviation' | 'non-aviation';
+
 export interface FlightExperience {
   id: string;
+  category?: ExperienceCategory;
   operator: string;
   role: string;
   aircraft: string;
