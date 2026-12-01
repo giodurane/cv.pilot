@@ -67,8 +67,8 @@ describe('renderPilotTemplate', () => {
     const html = renderPilotTemplate('cadet-frozen-atpl', data, 'A4', 'en');
     expect(html).not.toContain('Pilot Profile &amp; Objective');
     expect(html).not.toContain('Flight Training (ATO / MCC / UPRT)');
-    expect(html).not.toContain('<th>PICUS</th>');
-    expect(html).toContain('<th>Total Time (TT)</th>');
+    expect(html).not.toContain('PICUS');
+    expect(html).toContain('<th scope="col">Total Time (TT)</th>');
   });
 });
 

@@ -75,7 +75,7 @@ describe('analyzeHtmlForAts', () => {
     );
     expect(findCheck(nested, 'tables').check.status).toBe('error');
 
-    const colspan = CLEAN_CV_HTML.replace('<th>PIC</th>', '<th colspan="2">PIC</th>');
+    const colspan = CLEAN_CV_HTML.replace('<th scope="col">PIC</th>', '<th scope="col" colspan="2">PIC</th>');
     expect(findCheck(colspan, 'tables').check.status).toBe('error');
 
     const fourTables = CLEAN_CV_HTML.replace(

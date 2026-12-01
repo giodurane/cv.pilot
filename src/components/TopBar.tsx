@@ -182,9 +182,9 @@ export const TopBar: React.FC<TopBarProps> = ({
               <Plane size={17} strokeWidth={2.2} />
             </div>
             <div className="brand-text">
-              <span className="brand-name">
+              <h1 className="brand-name">
                 cv<span>.pilot</span>
-              </span>
+              </h1>
               <span className="brand-sub">{t.brandSub}</span>
             </div>
           </div>

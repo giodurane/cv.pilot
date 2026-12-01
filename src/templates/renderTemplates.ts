@@ -479,7 +479,7 @@ function buildHoursCells(fh: PilotCVData['flightHours']): Array<{ label: string;
 
 function renderHoursTableChunk(items: Array<{ label: string; value: string }>): string {
   if (items.length === 0) return '';
-  const heads = items.map((item) => `          <th>${escapeHtml(item.label)}</th>`).join('\n');
+  const heads = items.map((item) => `          <th scope="col">${escapeHtml(item.label)}</th>`).join('\n');
   const vals = items.map((item) => `          <td>${escapeHtml(item.value)} h</td>`).join('\n');
   return `      <table class="hours-table">
         <thead>
