@@ -148,7 +148,15 @@ describe('analyzeHtmlForAts', () => {
     expect(findCheck(longHtml, 'length').check.status).toBe('warning');
   });
 
-  it('classifies critical grade when multiple errors accumulate', () => {
+  it('classifies good, needs-work, and critical grades accurately', () => {
+    const withFlex = CLEAN_CV_HTML.replace('</style>', '.r{display:flex;}</style>');
+    expect(analyzeHtmlForAts(withFlex, 'en').grade).toBe('good');
+
+    const withOneError = CLEAN_CV_HTML.replace('+34 612 345 678', 'no-phone');
+    const needsWork = analyzeHtmlForAts(withOneError, 'en');
+    expect(needsWork.grade).toBe('needs-work');
+    expect(needsWork.checks.find((c) => c.id === 'contact')?.message).toContain('phone');
+
     const broken = `<html><head><style>body{display:grid;font-family:ComicPapyrus;}</style></head>
       <body><img src="x"/><svg></svg><p>Too short</p></body></html>`;
     const report = analyzeHtmlForAts(broken, 'en');

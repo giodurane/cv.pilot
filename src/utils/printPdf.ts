@@ -107,15 +107,19 @@ export function printHtmlToVectorPdf(rawHtml: string, pageFormat: PageFormat, fi
   iframe.srcdoc = printableHtml;
 }
 
-export function downloadHtmlFile(html: string, baseFilename: string): void {
-  const safeName =
+export function slugifyFilename(baseFilename: string): string {
+  return (
     baseFilename
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '') || 'cv-piloto-ats';
+      .replace(/(^-|-$)/g, '') || 'cv-piloto-ats'
+  );
+}
 
+export function downloadHtmlFile(html: string, baseFilename: string): void {
+  const safeName = slugifyFilename(baseFilename);
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

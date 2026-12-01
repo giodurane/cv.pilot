@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPrintableHtml, sanitizePreviewHtml } from './printPdf';
+import { buildPrintableHtml, sanitizePreviewHtml, slugifyFilename } from './printPdf';
 
 describe('sanitizePreviewHtml', () => {
   it('strips script tags and inline event handlers while keeping styles and content', () => {
@@ -32,5 +32,12 @@ describe('buildPrintableHtml', () => {
     expect(printableLetter).toContain('<!DOCTYPE html>');
     expect(printableLetter).toContain('size: letter;');
     expect(printableA4).toContain('size: A4;');
+  });
+});
+
+describe('slugifyFilename', () => {
+  it('normalizes accents, symbols, and falls back safely on empty input', () => {
+    expect(slugifyFilename('Laura García Valverde — ATPL(A)')).toBe('laura-garcia-valverde-atpl-a');
+    expect(slugifyFilename('   !!!   ')).toBe('cv-piloto-ats');
   });
 });
