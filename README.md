@@ -6,8 +6,8 @@ Editor web 100% frontend (Vite + React + TypeScript) adaptado a **móvil, tablet
 
 ## Funcionalidades principales
 
-- **Soporte bilingüe `ES | EN`**:
-  - Selector instantáneo en la barra superior para cambiar entre **Español** e **Inglés** toda la interfaz, los encabezados y etiquetas de las 3 plantillas ATS, los perfiles de ejemplo, los bloques HTML y el validador ATS (conservando siempre tus datos personalizados al cambiar de idioma).
+- **Soporte bilingüe `EN | ES` (Inglés por defecto, Español secundario)**:
+  - Selector instantáneo en la barra superior para cambiar entre **Inglés** (idioma nativo por defecto en aviación) y **Español** toda la interfaz, los encabezados y etiquetas de las 3 plantillas ATS, los perfiles de ejemplo, los bloques HTML y el validador ATS (conservando siempre tus datos personalizados al cambiar de idioma).
 - **Modo dual sincronizado**:
   - **Formulario Piloto**: Campos específicos de aviación (Licencias EASA/FAA/OACI, Type Ratings con validez LPC/OPC, Certificado Médico Clase 1, Nivel de Inglés OACI, Horas de Vuelo TT/PIC/PICUS/SIC/ME/MPA/Jet/IFR/Simulador + desglose por flota, Experiencia en aerolínea, Formación ATO/MCC/UPRT y Certificaciones).
   - **Editor HTML con CodeMirror 6**: Edición directa del HTML/CSS con resaltado de sintaxis, cierre automático de etiquetas y barra de inserción rápida de bloques aeronáuticos ATS-safe.

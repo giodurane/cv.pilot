@@ -126,17 +126,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         <div className="topbar-right">
-          {/* Language ES / EN Switcher — always accessible */}
+          {/* Language EN / ES Switcher — always accessible */}
           <div className="segmented lang-segmented" role="group" aria-label={t.topbar.languageAria}>
-            <button
-              id="lang-es-btn"
-              type="button"
-              className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
-              onClick={() => onLangChange('es')}
-              title="Español"
-            >
-              ES
-            </button>
             <button
               id="lang-en-btn"
               type="button"
@@ -145,6 +136,15 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="English"
             >
               EN
+            </button>
+            <button
+              id="lang-es-btn"
+              type="button"
+              className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
+              onClick={() => onLangChange('es')}
+              title="Español"
+            >
+              ES
             </button>
           </div>
 
@@ -314,21 +314,21 @@ export const TopBar: React.FC<TopBarProps> = ({
 
               <div className="segmented" role="group" aria-label={t.topbar.mobileLanguageLabel}>
                 <button
-                  id="mobile-lang-es-btn"
-                  type="button"
-                  className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
-                  onClick={() => onLangChange('es')}
-                >
-                  <Globe size={11} style={{ marginRight: '3px', verticalAlign: '-1px' }} />
-                  ES
-                </button>
-                <button
                   id="mobile-lang-en-btn"
                   type="button"
                   className={`segmented-btn ${lang === 'en' ? 'active' : ''}`}
                   onClick={() => onLangChange('en')}
                 >
+                  <Globe size={11} style={{ marginRight: '3px', verticalAlign: '-1px' }} />
                   EN
+                </button>
+                <button
+                  id="mobile-lang-es-btn"
+                  type="button"
+                  className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
+                  onClick={() => onLangChange('es')}
+                >
+                  ES
                 </button>
               </div>
             </div>

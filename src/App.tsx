@@ -28,7 +28,7 @@ import { PreviewPane } from './components/PreviewPane';
 import { AtsInspectorPane } from './components/AtsInspectorPane';
 import { PrintGuideModal } from './components/PrintGuideModal';
 
-const STORAGE_KEY = 'cv-pilot:workspace:v2';
+const STORAGE_KEY = 'cv-pilot:workspace:v3';
 const SKIP_PRINT_GUIDE_KEY = 'cv-pilot:skip-print-guide';
 
 interface PersistedState {
@@ -43,7 +43,7 @@ interface PersistedState {
 
 function loadInitialState(): PersistedState {
   const defaultPreset = PILOT_PRESETS[0];
-  const defaultLang: Language = 'es';
+  const defaultLang: Language = 'en';
   const fallback: PersistedState = {
     lang: defaultLang,
     pilotData: defaultPreset.data[defaultLang],
@@ -66,7 +66,7 @@ function loadInitialState(): PersistedState {
     if (!parsed.pilotData || !parsed.templateId || !parsed.pageFormat || !parsed.htmlCode) {
       return fallback;
     }
-    const lang: Language = parsed.lang === 'en' ? 'en' : 'es';
+    const lang: Language = parsed.lang === 'es' ? 'es' : 'en';
     return {
       lang,
       pilotData: parsed.pilotData,

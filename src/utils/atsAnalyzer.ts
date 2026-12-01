@@ -202,7 +202,7 @@ function collectCssText(doc: Document): string {
   return `${styleBlocks}\n${inlineStyles}`;
 }
 
-export function analyzeHtmlForAts(html: string, lang: Language = 'es'): AtsReport {
+export function analyzeHtmlForAts(html: string, lang: Language = 'en'): AtsReport {
   const en = lang === 'en';
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');

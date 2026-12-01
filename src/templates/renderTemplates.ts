@@ -1034,7 +1034,7 @@ export function renderPilotTemplate(
   templateId: TemplateId,
   data: PilotCVData,
   pageFormat: PageFormat,
-  lang: Language = 'es'
+  lang: Language = 'en'
 ): string {
   switch (templateId) {
     case 'faa-major':
