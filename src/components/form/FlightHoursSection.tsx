@@ -48,6 +48,10 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, da
             <label htmlFor={hf.id}>{hf.label}</label>
             <input
               id={hf.id}
+              name={hf.key}
+              inputMode="decimal"
+              autoCorrect="off"
+              spellCheck={false}
               className="input mono"
               value={flightHours[hf.key]}
               onChange={(e) => updateScalar(hf.key, e.target.value)}
@@ -84,6 +88,7 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, da
               <button
                 type="button"
                 className="btn-danger-ghost"
+                aria-label={f.deleteAircraft}
                 title={f.deleteAircraft}
                 onClick={() => updateBreakdown(removeById(flightHours.breakdown, row.id))}
               >
@@ -92,8 +97,9 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, da
             </div>
             <div className="field-grid-3">
               <div className="field" style={{ gridColumn: 'span 2' }}>
-                <label>{f.aircraftModel}</label>
+                <label htmlFor={`ac-${row.id}-model`}>{f.aircraftModel}</label>
                 <input
+                  id={`ac-${row.id}-model`}
                   className="input"
                   value={row.aircraft}
                   placeholder="Airbus A320 / A321neo"
@@ -103,8 +109,10 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, da
                 />
               </div>
               <div className="field">
-                <label>{f.hoursLabel}</label>
+                <label htmlFor={`ac-${row.id}-hours`}>{f.hoursLabel}</label>
                 <input
+                  id={`ac-${row.id}-hours`}
+                  inputMode="decimal"
                   className="input mono"
                   value={row.hours}
                   placeholder="2,640"
@@ -114,8 +122,9 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, da
                 />
               </div>
               <div className="field field-full">
-                <label>{f.roleLabel}</label>
+                <label htmlFor={`ac-${row.id}-role`}>{f.roleLabel}</label>
                 <input
+                  id={`ac-${row.id}-role`}
                   className="input"
                   value={row.role}
                   placeholder="SFO / FO"

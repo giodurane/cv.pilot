@@ -51,6 +51,7 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ lang, data, 
               <button
                 type="button"
                 className="btn-danger-ghost"
+                aria-label={f.deleteEducation}
                 title={f.deleteEducation}
                 onClick={() => updateEducation(removeById(data.education, edu.id))}
               >
@@ -60,8 +61,9 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ lang, data, 
 
             <div className="field-grid">
               <div className="field field-full">
-                <label>{f.programDegree}</label>
+                <label htmlFor={`edu-${edu.id}-program`}>{f.programDegree}</label>
                 <input
+                  id={`edu-${edu.id}-program`}
                   className="input"
                   value={edu.program}
                   onChange={(e) =>
@@ -70,8 +72,9 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ lang, data, 
                 />
               </div>
               <div className="field">
-                <label>{f.atoUniversity}</label>
+                <label htmlFor={`edu-${edu.id}-inst`}>{f.atoUniversity}</label>
                 <input
+                  id={`edu-${edu.id}-inst`}
                   className="input"
                   value={edu.institution}
                   onChange={(e) =>
@@ -80,8 +83,9 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ lang, data, 
                 />
               </div>
               <div className="field">
-                <label>{f.locationShort}</label>
+                <label htmlFor={`edu-${edu.id}-loc`}>{f.locationShort}</label>
                 <input
+                  id={`edu-${edu.id}-loc`}
                   className="input"
                   value={edu.location}
                   onChange={(e) =>
@@ -90,8 +94,9 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ lang, data, 
                 />
               </div>
               <div className="field field-full">
-                <label>{f.period}</label>
+                <label htmlFor={`edu-${edu.id}-period`}>{f.period}</label>
                 <input
+                  id={`edu-${edu.id}-period`}
                   className="input"
                   value={edu.period}
                   placeholder="2018 – 2019"
@@ -101,8 +106,9 @@ export const EducationSection: React.FC<EducationSectionProps> = ({ lang, data, 
                 />
               </div>
               <div className="field field-full">
-                <label>{f.eduDetailsLabel}</label>
+                <label htmlFor={`edu-${edu.id}-details`}>{f.eduDetailsLabel}</label>
                 <textarea
+                  id={`edu-${edu.id}-details`}
                   className="textarea"
                   rows={2}
                   value={edu.details}

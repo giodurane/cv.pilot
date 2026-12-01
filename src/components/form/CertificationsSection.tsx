@@ -30,6 +30,7 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
         <label htmlFor="f-languages">{f.languagesLabel}</label>
         <input
           id="f-languages"
+          name="languages"
           className="input"
           value={data.languages}
           onChange={(e) => onChange({ ...data, languages: e.target.value })}
@@ -59,6 +60,7 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
               <button
                 type="button"
                 className="btn-danger-ghost"
+                aria-label={f.deleteCert}
                 title={f.deleteCert}
                 onClick={() => updateCerts(removeById(data.certifications, cert.id))}
               >
@@ -67,8 +69,9 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
             </div>
             <div className="field-grid">
               <div className="field">
-                <label>{f.certName}</label>
+                <label htmlFor={`cert-${cert.id}-name`}>{f.certName}</label>
                 <input
+                  id={`cert-${cert.id}-name`}
                   className="input"
                   value={cert.name}
                   placeholder="Advanced UPRT (FCL.745.A)"
@@ -78,8 +81,9 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
                 />
               </div>
               <div className="field">
-                <label>{f.certDetail}</label>
+                <label htmlFor={`cert-${cert.id}-detail`}>{f.certDetail}</label>
                 <input
+                  id={`cert-${cert.id}-detail`}
                   className="input"
                   value={cert.detail}
                   onChange={(e) =>
