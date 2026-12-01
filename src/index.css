@@ -1168,28 +1168,76 @@ button {
 }
 
 /* ===========================
-   MODAL & TOAST
+   NATIVE MODAL DIALOG & TOAST
    =========================== */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 100;
-}
-
-.modal-card {
-  width: 100%;
+dialog.print-dialog {
+  width: min(470px, calc(100vw - 32px));
   max-width: 470px;
+  margin: auto;
+  padding: 20px 22px;
   background: var(--bg-surface);
+  color: var(--ink-primary);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-modal);
   border: 1px solid var(--border-light);
-  padding: 20px 22px;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.print-dialog {
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+dialog.print-dialog[open] {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.print-dialog[open] {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.print-dialog[open] {
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog.print-dialog[open] {
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+}
+
+dialog.print-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.print-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0);
+  backdrop-filter: blur(2px);
+  transition-property: background-color, display, overlay;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog.print-dialog[open]::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+@starting-style {
+  dialog.print-dialog[open]::backdrop {
+    background: rgba(15, 23, 42, 0);
+  }
 }
 
 .modal-header {
@@ -1200,6 +1248,7 @@ button {
   margin-bottom: 12px;
 }
 
+.modal-header h1,
 .modal-header h2 {
   margin: 0;
   font-size: 16px;
