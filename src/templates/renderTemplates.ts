@@ -1,8 +1,11 @@
 import type {
   AviationEducation,
   CertificationItem,
+  CvSectionKey,
+  DensityMode,
   FlightExperience,
   Language,
+  LayoutOptions,
   PageFormat,
   PilotCVData,
   TemplateId,
@@ -247,21 +250,74 @@ const TEMPLATE_SPECS: Record<TemplateId, TemplateThemeSpec> = {
   },
 };
 
-function buildTemplateStyles(spec: TemplateThemeSpec, pageFormat: PageFormat): string {
+interface DensityMetrics {
+  pageMargin: string | null;
+  fontSize: string | null;
+  lineHeight: string | null;
+  sectionGap: string;
+  entryGap: string;
+  liGap: string;
+  h2Gap: string;
+  cellPad: string;
+}
+
+const DENSITY_METRICS: Record<DensityMode, DensityMetrics> = {
+  compact: {
+    pageMargin: '9.5mm 12mm',
+    fontSize: '8.9pt',
+    lineHeight: '1.28',
+    sectionGap: '6.5pt',
+    entryGap: '4.5pt',
+    liGap: '1.2pt',
+    h2Gap: '3pt',
+    cellPad: '2.5pt 4pt',
+  },
+  standard: {
+    pageMargin: null,
+    fontSize: null,
+    lineHeight: null,
+    sectionGap: '9.5pt',
+    entryGap: '7pt',
+    liGap: '2.2pt',
+    h2Gap: '5pt',
+    cellPad: '4pt 5pt',
+  },
+  spacious: {
+    pageMargin: '15mm 17mm',
+    fontSize: '10.2pt',
+    lineHeight: '1.48',
+    sectionGap: '12pt',
+    entryGap: '8.5pt',
+    liGap: '3pt',
+    h2Gap: '6pt',
+    cellPad: '4.5pt 6pt',
+  },
+};
+
+function buildTemplateStyles(
+  spec: TemplateThemeSpec,
+  pageFormat: PageFormat,
+  density: DensityMode = 'standard'
+): string {
   const pageCssSize = pageFormat === 'Letter' ? 'letter' : 'A4';
+  const dm = DENSITY_METRICS[density];
+  const margin = dm.pageMargin ?? spec.pageMargin;
+  const fontSize = dm.fontSize ?? spec.fontSize;
+  const lineHeight = dm.lineHeight ?? spec.lineHeight;
+
   return `    @page {
       size: ${pageCssSize};
-      margin: ${spec.pageMargin};
+      margin: ${margin};
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: ${spec.pageMargin};
+      padding: ${margin};
       font-family: ${spec.fontFamily};
-      font-size: ${spec.fontSize};
-      line-height: ${spec.lineHeight};
+      font-size: ${fontSize};
+      line-height: ${lineHeight};
       color: ${spec.textColor};
       background: #ffffff;
     }
@@ -275,37 +331,37 @@ function buildTemplateStyles(spec: TemplateThemeSpec, pageFormat: PageFormat): s
     .cv-top {
       text-align: ${spec.topAlign};
       border-bottom: 1.8pt solid ${spec.accentColor};
-      padding-bottom: 7.5pt;
-      margin-bottom: 9.5pt;
+      padding-bottom: ${density === 'compact' ? '5.5pt' : '7.5pt'};
+      margin-bottom: ${dm.sectionGap};
     }
 
     h1 {
       margin: 0 0 2pt 0;
-      font-size: ${spec.h1Size};
+      font-size: ${density === 'compact' ? '15.5pt' : spec.h1Size};
       font-weight: 700;
       letter-spacing: 0.5pt;
       color: ${spec.accentColor};
     }
 
     .rank-title {
-      margin: 0 0 4.5pt 0;
-      font-size: 10.3pt;
+      margin: 0 0 ${density === 'compact' ? '3pt' : '4.5pt'} 0;
+      font-size: ${density === 'compact' ? '9.6pt' : '10.3pt'};
       font-weight: 700;
       color: #1f2937;
     }
 
     .contact-line {
-      margin: 1.5pt 0;
-      font-size: 8.8pt;
+      margin: 1pt 0;
+      font-size: ${density === 'compact' ? '8.3pt' : '8.8pt'};
       color: #374151;
     }
 
-    section { margin-bottom: 9.5pt; }
+    section { margin-bottom: ${dm.sectionGap}; }
 
     h2 {
-      margin: 0 0 5pt 0;
+      margin: 0 0 ${dm.h2Gap} 0;
       ${spec.h2ExtraCss}
-      font-size: 10.2pt;
+      font-size: ${density === 'compact' ? '9.6pt' : '10.2pt'};
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.6pt;
@@ -313,32 +369,32 @@ function buildTemplateStyles(spec: TemplateThemeSpec, pageFormat: PageFormat): s
     }
 
     h3 {
-      margin: 0 0 1.5pt 0;
-      font-size: 9.9pt;
+      margin: 0 0 1.2pt 0;
+      font-size: ${density === 'compact' ? '9.3pt' : '9.9pt'};
       font-weight: 700;
       color: ${spec.textColor};
     }
 
-    p { margin: 0 0 4pt 0; }
+    p { margin: 0 0 ${density === 'compact' ? '2.5pt' : '4pt'} 0; }
 
     ul {
-      margin: 3pt 0 4pt 0;
-      padding-left: 15pt;
+      margin: 2pt 0 3pt 0;
+      padding-left: 14pt;
     }
 
-    li { margin-bottom: 2.2pt; }
+    li { margin-bottom: ${dm.liGap}; }
 
     .hours-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 4pt 0 6pt 0;
-      font-size: 8.9pt;
+      margin: 3pt 0 5pt 0;
+      font-size: ${density === 'compact' ? '8.3pt' : '8.9pt'};
     }
 
     .hours-table th,
     .hours-table td {
       border: 0.6pt solid ${spec.tableBorderColor};
-      padding: 4pt 5pt;
+      padding: ${dm.cellPad};
       text-align: ${spec.tableAlign};
     }
 
@@ -346,7 +402,7 @@ function buildTemplateStyles(spec: TemplateThemeSpec, pageFormat: PageFormat): s
       background-color: ${spec.tableHeaderBg};
       color: ${spec.accentColor};
       font-weight: 700;
-      font-size: 8.2pt;
+      font-size: ${density === 'compact' ? '7.8pt' : '8.2pt'};
     }
 
     .hours-table td {
@@ -355,27 +411,27 @@ function buildTemplateStyles(spec: TemplateThemeSpec, pageFormat: PageFormat): s
     }
 
     .sub-label {
-      margin: 5pt 0 2pt 0;
-      font-size: 9pt;
+      margin: 4pt 0 2pt 0;
+      font-size: ${density === 'compact' ? '8.5pt' : '9pt'};
       font-weight: 700;
       color: ${spec.accentColor};
     }
 
     .entry {
-      margin-bottom: 7pt;
+      margin-bottom: ${dm.entryGap};
       page-break-inside: avoid;
       break-inside: avoid;
     }
 
     .entry-meta {
-      margin: 0 0 2.5pt 0;
-      font-size: 8.9pt;
+      margin: 0 0 2pt 0;
+      font-size: ${density === 'compact' ? '8.4pt' : '8.9pt'};
       ${spec.metaStyle}
     }
 
     .entry-detail {
-      margin: 2pt 0 0 0;
-      font-size: 9.2pt;
+      margin: 1.5pt 0 0 0;
+      font-size: ${density === 'compact' ? '8.7pt' : '9.2pt'};
     }`;
 }
 
@@ -624,51 +680,65 @@ ${certItems.join('\n')}
     </section>`;
 }
 
+export function defaultSectionOrderForTemplate(templateId: TemplateId): CvSectionKey[] {
+  const spec = TEMPLATE_SPECS[templateId];
+  return spec.educationBeforeExperience
+    ? ['summary', 'licenses', 'hours', 'education', 'experience', 'otherExperience', 'certifications']
+    : ['summary', 'licenses', 'hours', 'experience', 'otherExperience', 'education', 'certifications'];
+}
+
 export function renderPilotTemplate(
   templateId: TemplateId,
   data: PilotCVData,
   pageFormat: PageFormat,
-  lang: Language = 'en'
+  lang: Language = 'en',
+  layout?: Partial<LayoutOptions>
 ): string {
   const copy = COPY[lang];
   const spec = TEMPLATE_SPECS[templateId];
   const t = copy.templates[templateId];
 
+  const density: DensityMode = layout?.density ?? 'standard';
+  const hiddenSet = new Set<CvSectionKey>(layout?.hiddenSections ?? []);
+  const order =
+    layout?.sectionOrder && layout.sectionOrder.length > 0
+      ? layout.sectionOrder
+      : defaultSectionOrderForTemplate(templateId);
+
   const aviationExp = data.experience.filter((e) => e.category !== 'non-aviation');
   const nonAviationExp = data.experience.filter((e) => e.category === 'non-aviation');
 
-  const experienceBlock = renderExperienceSection(
-    aviationExp,
-    t.experience,
-    copy,
-    spec.includeFleetInExperienceMeta
-  );
-  const nonAviationBlock = renderExperienceSection(
-    nonAviationExp.map((e) => ({ ...e, aircraft: '' })),
-    copy.otherExperience,
-    copy,
-    false
-  );
-  const educationBlock = renderEducationSection(data.education, t.education);
-
-  const orderedCareerBlocks = spec.educationBeforeExperience
-    ? [educationBlock, experienceBlock, nonAviationBlock]
-    : [experienceBlock, nonAviationBlock, educationBlock];
-
-  const sections = [
-    renderHeaderBlock(data.personal, spec.contactSeparator),
-    renderSummarySection(data.summary, t.summary),
-    renderLicensesSection(data.licenses, templateId, copy, t),
-    renderFlightHoursSection(data.flightHours, t.hours, copy),
-    ...orderedCareerBlocks,
-    renderCertificationsSection(
+  const sectionMap: Record<CvSectionKey, string> = {
+    summary: renderSummarySection(data.summary, t.summary),
+    licenses: renderLicensesSection(data.licenses, templateId, copy, t),
+    hours: renderFlightHoursSection(data.flightHours, t.hours, copy),
+    experience: renderExperienceSection(
+      aviationExp,
+      t.experience,
+      copy,
+      spec.includeFleetInExperienceMeta
+    ),
+    otherExperience: renderExperienceSection(
+      nonAviationExp.map((e) => ({ ...e, aircraft: '' })),
+      copy.otherExperience,
+      copy,
+      false
+    ),
+    education: renderEducationSection(data.education, t.education),
+    certifications: renderCertificationsSection(
       data.certifications,
       data.languages,
       t.certs,
       t.languagesLabel,
       spec.certDetailSeparator
     ),
-  ]
+  };
+
+  const orderedBodySections = order
+    .filter((key) => !hiddenSet.has(key))
+    .map((key) => sectionMap[key]);
+
+  const sections = [renderHeaderBlock(data.personal, spec.contactSeparator), ...orderedBodySections]
     .filter(Boolean)
     .join('\n\n');
 
@@ -680,7 +750,7 @@ export function renderPilotTemplate(
   <meta charset="UTF-8" />
   <title>${docTitle}</title>
   <style>
-${buildTemplateStyles(spec, pageFormat)}
+${buildTemplateStyles(spec, pageFormat, density)}
   </style>
 </head>
 <body>

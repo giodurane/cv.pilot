@@ -4,6 +4,23 @@ export type TemplateId = 'easa-classic' | 'faa-major' | 'cadet-frozen-atpl';
 
 export type PageFormat = 'A4' | 'Letter';
 
+export type DensityMode = 'compact' | 'standard' | 'spacious';
+
+export type CvSectionKey =
+  | 'summary'
+  | 'licenses'
+  | 'hours'
+  | 'experience'
+  | 'otherExperience'
+  | 'education'
+  | 'certifications';
+
+export interface LayoutOptions {
+  density: DensityMode;
+  sectionOrder: CvSectionKey[];
+  hiddenSections: CvSectionKey[];
+}
+
 export type LeftTab = 'form' | 'html';
 export type RightTab = 'preview' | 'ats' | 'plaintext';
 

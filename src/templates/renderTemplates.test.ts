@@ -106,6 +106,40 @@ describe('renderPilotTemplate', () => {
     expect(htmlEs).toContain('<h2>Otra Experiencia Profesional</h2>');
     expect(analyzeHtmlForAts(htmlEs, 'es').score).toBe(100);
   });
+
+  it('supports custom section ordering, hiding sections, and compact/spacious density modes', () => {
+    const data = PILOT_PRESETS[0].data.en;
+    const html = renderPilotTemplate('easa-classic', data, 'A4', 'en', {
+      density: 'compact',
+      sectionOrder: [
+        'hours',
+        'licenses',
+        'experience',
+        'education',
+        'certifications',
+        'summary',
+        'otherExperience',
+      ],
+      hiddenSections: ['summary', 'certifications'],
+    });
+
+    expect(html).not.toContain('<h2>Professional Profile</h2>');
+    expect(html).not.toContain('<h2>Additional Certifications &amp; Languages</h2>');
+
+    const hoursIdx = html.indexOf('<h2>Flight Time Summary</h2>');
+    const licensesIdx = html.indexOf('<h2>Licenses, Ratings &amp; Medical Certificate</h2>');
+    expect(hoursIdx).toBeGreaterThan(-1);
+    expect(hoursIdx).toBeLessThan(licensesIdx);
+
+    // Compact density tightens margins and font size compared to spacious
+    const spaciousHtml = renderPilotTemplate('easa-classic', data, 'A4', 'en', {
+      density: 'spacious',
+      sectionOrder: ['summary', 'licenses', 'hours', 'experience', 'otherExperience', 'education', 'certifications'],
+      hiddenSections: [],
+    });
+    expect(html).toContain('margin: 9.5mm 12mm;');
+    expect(spaciousHtml).toContain('margin: 15mm 17mm;');
+  });
 });
 
 describe('syncKnownFieldsFromHtml', () => {
