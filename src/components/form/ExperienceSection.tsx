@@ -1,0 +1,193 @@
+import React from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { TRANSLATIONS } from '../../i18n/translations';
+import type { FlightExperience, Language, PilotCVData } from '../../types/pilot';
+import { makeId, removeById, updateById } from './formHelpers';
+
+interface ExperienceSectionProps {
+  lang: Language;
+  data: PilotCVData;
+  onChange: (next: PilotCVData) => void;
+}
+
+export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ lang, data, onChange }) => {
+  const f = TRANSLATIONS[lang].form;
+
+  const updateExperience = (nextExp: FlightExperience[]) => {
+    onChange({ ...data, experience: nextExp });
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+        <div>
+          <h2 className="form-section-title">{f.experienceTitle}</h2>
+          <p className="form-section-desc" style={{ marginBottom: 0 }}>
+            {f.experienceDesc}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() =>
+            updateExperience([
+              ...data.experience,
+              {
+                id: makeId('exp'),
+                operator: '',
+                role: '',
+                aircraft: '',
+                location: '',
+                startDate: '',
+                endDate: '',
+                highlights: [''],
+              },
+            ])
+          }
+        >
+          <Plus size={13} />
+          <span>{f.addRole}</span>
+        </button>
+      </div>
+
+      <div className="repeat-list">
+        {data.experience.map((exp, idx) => (
+          <div key={exp.id} className="repeat-card">
+            <div className="repeat-card-head">
+              <span className="repeat-card-title">
+                {f.experienceItem} #{idx + 1} {exp.operator ? `· ${exp.operator}` : ''}
+              </span>
+              <button
+                type="button"
+                className="btn-danger-ghost"
+                title={f.deleteExperience}
+                onClick={() => updateExperience(removeById(data.experience, exp.id))}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+
+            <div className="field-grid">
+              <div className="field field-full">
+                <label>{f.roleRank}</label>
+                <input
+                  className="input"
+                  value={exp.role}
+                  placeholder="Senior First Officer — Airbus A320"
+                  onChange={(e) =>
+                    updateExperience(updateById(data.experience, exp.id, { role: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="field">
+                <label>{f.operator}</label>
+                <input
+                  className="input"
+                  value={exp.operator}
+                  onChange={(e) =>
+                    updateExperience(updateById(data.experience, exp.id, { operator: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="field">
+                <label>{f.fleetAircraft}</label>
+                <input
+                  className="input"
+                  value={exp.aircraft}
+                  placeholder="A320 / A321neo"
+                  onChange={(e) =>
+                    updateExperience(updateById(data.experience, exp.id, { aircraft: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="field">
+                <label>{f.baseLocation}</label>
+                <input
+                  className="input"
+                  value={exp.location}
+                  placeholder="Madrid (LEMD)"
+                  onChange={(e) =>
+                    updateExperience(updateById(data.experience, exp.id, { location: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="field" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                <div className="field">
+                  <label>{f.startDate}</label>
+                  <input
+                    className="input"
+                    value={exp.startDate}
+                    placeholder="05/2022"
+                    onChange={(e) =>
+                      updateExperience(updateById(data.experience, exp.id, { startDate: e.target.value }))
+                    }
+                  />
+                </div>
+                <div className="field">
+                  <label>{f.endDate}</label>
+                  <input
+                    className="input"
+                    value={exp.endDate}
+                    placeholder={lang === 'en' ? 'Present' : 'Actualidad'}
+                    onChange={(e) =>
+                      updateExperience(updateById(data.experience, exp.id, { endDate: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--ink-secondary)' }}>
+                  {f.highlightsLabel}
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() =>
+                    updateExperience(
+                      updateById(data.experience, exp.id, { highlights: [...exp.highlights, ''] })
+                    )
+                  }
+                >
+                  <Plus size={12} /> {f.addBullet}
+                </button>
+              </div>
+              {exp.highlights.map((bullet, bIdx) => (
+                <div key={`${exp.id}-b-${bIdx}`} className="bullet-row">
+                  <textarea
+                    className="textarea"
+                    value={bullet}
+                    placeholder={f.bulletPlaceholder}
+                    onChange={(e) =>
+                      updateExperience(
+                        updateById(data.experience, exp.id, {
+                          highlights: exp.highlights.map((h, i) => (i === bIdx ? e.target.value : h)),
+                        })
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn-danger-ghost"
+                    title={f.deleteBullet}
+                    onClick={() =>
+                      updateExperience(
+                        updateById(data.experience, exp.id, {
+                          highlights: exp.highlights.filter((_, i) => i !== bIdx),
+                        })
+                      )
+                    }
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

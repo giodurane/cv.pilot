@@ -30,6 +30,117 @@ interface TopBarProps {
   onImportHtml: (html: string, filename: string) => void;
 }
 
+const TemplateSelect: React.FC<{
+  id: string;
+  lang: Language;
+  value: TemplateId;
+  fullWidth?: boolean;
+  onSelect: (id: TemplateId) => void;
+}> = ({ id, lang, value, fullWidth, onSelect }) => (
+  <select
+    id={id}
+    className="select-input"
+    style={fullWidth ? { width: '100%' } : undefined}
+    value={value}
+    onChange={(e) => onSelect(e.target.value as TemplateId)}
+  >
+    {TEMPLATES.map((tpl) => (
+      <option key={tpl.id} value={tpl.id}>
+        {tpl.shortName[lang]} ({tpl.region[lang]})
+      </option>
+    ))}
+  </select>
+);
+
+const PresetSelect: React.FC<{
+  id: string;
+  lang: Language;
+  placeholder: string;
+  fullWidth?: boolean;
+  onSelect: (presetId: string) => void;
+}> = ({ id, lang, placeholder, fullWidth, onSelect }) => (
+  <select
+    id={id}
+    className="select-input"
+    style={fullWidth ? { width: '100%' } : undefined}
+    defaultValue=""
+    onChange={(e) => {
+      if (e.target.value) {
+        onSelect(e.target.value);
+        e.target.value = '';
+      }
+    }}
+  >
+    <option value="" disabled>
+      {placeholder}
+    </option>
+    {PILOT_PRESETS.map((preset) => (
+      <option key={preset.id} value={preset.id}>
+        {preset.label[lang]}
+      </option>
+    ))}
+  </select>
+);
+
+const PageFormatToggle: React.FC<{
+  idPrefix: string;
+  ariaLabel: string;
+  pageFormat: PageFormat;
+  onChange: (format: PageFormat) => void;
+}> = ({ idPrefix, ariaLabel, pageFormat, onChange }) => (
+  <div className="segmented" role="group" aria-label={ariaLabel}>
+    <button
+      id={`${idPrefix}-a4-btn`}
+      type="button"
+      className={`segmented-btn ${pageFormat === 'A4' ? 'active' : ''}`}
+      onClick={() => onChange('A4')}
+      title="A4 (210 × 297 mm — EASA / International)"
+    >
+      A4
+    </button>
+    <button
+      id={`${idPrefix}-letter-btn`}
+      type="button"
+      className={`segmented-btn ${pageFormat === 'Letter' ? 'active' : ''}`}
+      onClick={() => onChange('Letter')}
+      title="US Letter (8.5 × 11 in — FAA / North America)"
+    >
+      Letter
+    </button>
+  </div>
+);
+
+const LanguageToggle: React.FC<{
+  idPrefix: string;
+  ariaLabel: string;
+  className?: string;
+  showGlobe?: boolean;
+  lang: Language;
+  onChange: (lang: Language) => void;
+}> = ({ idPrefix, ariaLabel, className, showGlobe, lang, onChange }) => (
+  <div className={`segmented ${className ?? ''}`.trim()} role="group" aria-label={ariaLabel}>
+    <button
+      id={`${idPrefix}-en-btn`}
+      type="button"
+      className={`segmented-btn ${lang === 'en' ? 'active' : ''}`}
+      onClick={() => onChange('en')}
+      title="English"
+    >
+      {showGlobe && <Globe size={11} style={{ marginRight: '3px', verticalAlign: '-1px' }} />}
+      EN
+    </button>
+    <button
+      id={`${idPrefix}-es-btn`}
+      type="button"
+      className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
+      onClick={() => onChange('es')}
+      title="Español"
+    >
+      ES
+    </button>
+  </div>
+);
+
 export const TopBar: React.FC<TopBarProps> = ({
   lang,
   onLangChange,
@@ -83,92 +194,44 @@ export const TopBar: React.FC<TopBarProps> = ({
               <label htmlFor="template-select" className="control-label">
                 {t.topbar.template}
               </label>
-              <select
+              <TemplateSelect
                 id="template-select"
-                className="select-input"
+                lang={lang}
                 value={templateId}
-                onChange={(e) => onTemplateChange(e.target.value as TemplateId)}
-              >
-                {TEMPLATES.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.shortName[lang]} ({tpl.region[lang]})
-                  </option>
-                ))}
-              </select>
+                onSelect={onTemplateChange}
+              />
             </div>
 
             <div className="control-group">
               <label htmlFor="preset-select" className="control-label">
                 {t.topbar.sample}
               </label>
-              <select
+              <PresetSelect
                 id="preset-select"
-                className="select-input"
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    onLoadPreset(e.target.value);
-                    e.target.value = '';
-                  }
-                }}
-              >
-                <option value="" disabled>
-                  {t.topbar.loadSamplePlaceholder}
-                </option>
-                {PILOT_PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.label[lang]}
-                  </option>
-                ))}
-              </select>
+                lang={lang}
+                placeholder={t.topbar.loadSamplePlaceholder}
+                onSelect={onLoadPreset}
+              />
             </div>
           </div>
         </div>
 
         <div className="topbar-right">
-          {/* Language EN / ES Switcher — always accessible */}
-          <div className="segmented lang-segmented" role="group" aria-label={t.topbar.languageAria}>
-            <button
-              id="lang-en-btn"
-              type="button"
-              className={`segmented-btn ${lang === 'en' ? 'active' : ''}`}
-              onClick={() => onLangChange('en')}
-              title="English"
-            >
-              EN
-            </button>
-            <button
-              id="lang-es-btn"
-              type="button"
-              className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
-              onClick={() => onLangChange('es')}
-              title="Español"
-            >
-              ES
-            </button>
-          </div>
+          <LanguageToggle
+            idPrefix="lang"
+            ariaLabel={t.topbar.languageAria}
+            className="lang-segmented"
+            lang={lang}
+            onChange={onLangChange}
+          />
 
           <div className="desktop-controls">
-            <div className="segmented" role="group" aria-label={t.topbar.pageFormatAria}>
-              <button
-                id="format-a4-btn"
-                type="button"
-                className={`segmented-btn ${pageFormat === 'A4' ? 'active' : ''}`}
-                onClick={() => onPageFormatChange('A4')}
-                title="A4 (210 × 297 mm — EASA / International)"
-              >
-                A4
-              </button>
-              <button
-                id="format-letter-btn"
-                type="button"
-                className={`segmented-btn ${pageFormat === 'Letter' ? 'active' : ''}`}
-                onClick={() => onPageFormatChange('Letter')}
-                title="US Letter (8.5 × 11 in — FAA / North America)"
-              >
-                Letter
-              </button>
-            </div>
+            <PageFormatToggle
+              idPrefix="format"
+              ariaLabel={t.topbar.pageFormatAria}
+              pageFormat={pageFormat}
+              onChange={onPageFormatChange}
+            />
           </div>
 
           <button
@@ -246,91 +309,48 @@ export const TopBar: React.FC<TopBarProps> = ({
           <div className="mobile-drawer-grid">
             <div className="field">
               <label htmlFor="mobile-template-select">{t.topbar.mobileTemplateLabel}</label>
-              <select
+              <TemplateSelect
                 id="mobile-template-select"
-                className="select-input"
-                style={{ width: '100%' }}
+                lang={lang}
                 value={templateId}
-                onChange={(e) => {
-                  onTemplateChange(e.target.value as TemplateId);
+                fullWidth
+                onSelect={(id) => {
+                  onTemplateChange(id);
                   setMobileMenuOpen(false);
                 }}
-              >
-                {TEMPLATES.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.shortName[lang]} ({tpl.region[lang]})
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div className="field">
               <label htmlFor="mobile-preset-select">{t.topbar.mobilePresetLabel}</label>
-              <select
+              <PresetSelect
                 id="mobile-preset-select"
-                className="select-input"
-                style={{ width: '100%' }}
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    onLoadPreset(e.target.value);
-                    e.target.value = '';
-                    setMobileMenuOpen(false);
-                  }
+                lang={lang}
+                placeholder={t.topbar.chooseProfile}
+                fullWidth
+                onSelect={(id) => {
+                  onLoadPreset(id);
+                  setMobileMenuOpen(false);
                 }}
-              >
-                <option value="" disabled>
-                  {t.topbar.chooseProfile}
-                </option>
-                {PILOT_PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {preset.label[lang]}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 
           <div className="mobile-drawer-actions">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <div className="segmented" role="group" aria-label={t.topbar.pageFormatAria}>
-                <button
-                  id="mobile-format-a4-btn"
-                  type="button"
-                  className={`segmented-btn ${pageFormat === 'A4' ? 'active' : ''}`}
-                  onClick={() => onPageFormatChange('A4')}
-                >
-                  A4
-                </button>
-                <button
-                  id="mobile-format-letter-btn"
-                  type="button"
-                  className={`segmented-btn ${pageFormat === 'Letter' ? 'active' : ''}`}
-                  onClick={() => onPageFormatChange('Letter')}
-                >
-                  Letter
-                </button>
-              </div>
-
-              <div className="segmented" role="group" aria-label={t.topbar.mobileLanguageLabel}>
-                <button
-                  id="mobile-lang-en-btn"
-                  type="button"
-                  className={`segmented-btn ${lang === 'en' ? 'active' : ''}`}
-                  onClick={() => onLangChange('en')}
-                >
-                  <Globe size={11} style={{ marginRight: '3px', verticalAlign: '-1px' }} />
-                  EN
-                </button>
-                <button
-                  id="mobile-lang-es-btn"
-                  type="button"
-                  className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
-                  onClick={() => onLangChange('es')}
-                >
-                  ES
-                </button>
-              </div>
+              <PageFormatToggle
+                idPrefix="mobile-format"
+                ariaLabel={t.topbar.pageFormatAria}
+                pageFormat={pageFormat}
+                onChange={onPageFormatChange}
+              />
+              <LanguageToggle
+                idPrefix="mobile-lang"
+                ariaLabel={t.topbar.mobileLanguageLabel}
+                showGlobe
+                lang={lang}
+                onChange={onLangChange}
+              />
             </div>
 
             <div style={{ display: 'flex', gap: '6px' }}>
