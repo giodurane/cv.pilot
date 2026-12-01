@@ -1,4 +1,4 @@
-import type { PageFormat, PilotCVData, TemplateId } from '../types/pilot';
+import type { Language, PageFormat, PilotCVData, TemplateId } from '../types/pilot';
 
 function escapeHtml(value: string): string {
   return value
@@ -12,6 +12,113 @@ function escapeHtml(value: string): string {
 function nonEmpty(value: string | undefined): string {
   return (value ?? '').trim();
 }
+
+const TEMPLATE_COPY = {
+  es: {
+    docTitleFallback: 'Curriculum Piloto',
+    docTitleSuffix: 'CV Aeronáutico ATS',
+    fleetPrefix: 'Flota',
+    validUntil: 'Validez',
+    validUntilCadet: 'Válida hasta',
+    hoursUnit: 'horas',
+    hoursByAircraft: 'Desglose por Tipo de Aeronave',
+    easa: {
+      summary: 'Perfil Profesional',
+      licenses: 'Licencias, Habilitaciones y Certificado Médico',
+      licenseLabel: 'Licencia',
+      licenseNo: 'N.º',
+      medicalLabel: 'Certificado Médico',
+      languageProfLabel: 'Competencia Lingüística',
+      endorsementsLabel: 'Habilitaciones / Endorsements',
+      typeRatingPrefix: 'Type Rating —',
+      hours: 'Resumen de Horas de Vuelo',
+      experience: 'Experiencia de Vuelo y Operaciones',
+      education: 'Formación Aeronáutica y Académica',
+      certs: 'Certificaciones Adicionales e Idiomas',
+      languagesLabel: 'Idiomas',
+    },
+    faa: {
+      summary: 'Resumen Ejecutivo de Vuelo',
+      licenses: 'Certificados, Habilitaciones y Reconocimiento Médico',
+      licenseLabel: 'Certificado',
+      medicalLabel: 'Médico',
+      languageProfLabel: 'Idioma / Radio',
+      endorsementsLabel: 'Habilitaciones y Privilegios',
+      hours: 'Desglose de Horas de Vuelo',
+      experience: 'Experiencia en Aerolíneas y Aviación',
+      education: 'Formación Aeronáutica y Educación',
+      certs: 'Cualificaciones Adicionales e Idiomas',
+      languagesLabel: 'Idiomas',
+    },
+    cadet: {
+      summary: 'Objetivo y Perfil de Piloto',
+      licenses: 'Licencias EASA/OACI y Certificado Médico',
+      licenseLabel: 'Licencia',
+      licenseNo: 'N.º',
+      medicalLabel: 'Reconocimiento Médico',
+      languageProfLabel: 'Nivel de Inglés OACI',
+      endorsementsLabel: 'Habilitaciones y Cursos Clave',
+      ratingPrefix: 'Habilitación',
+      hours: 'Horas de Vuelo y Simulador',
+      education: 'Formación Aeronáutica (ATO / MCC / UPRT)',
+      experience: 'Experiencia Aeronáutica y Profesional',
+      certs: 'Certificaciones, Seguridad e Idiomas',
+      languagesLabel: 'Idiomas',
+    },
+  },
+  en: {
+    docTitleFallback: 'Pilot Resume',
+    docTitleSuffix: 'Aviation ATS CV',
+    fleetPrefix: 'Fleet',
+    validUntil: 'Valid',
+    validUntilCadet: 'Valid until',
+    hoursUnit: 'hrs',
+    hoursByAircraft: 'Flight Hours by Aircraft Type',
+    easa: {
+      summary: 'Professional Profile',
+      licenses: 'Licenses, Ratings & Medical Certificate',
+      licenseLabel: 'License',
+      licenseNo: 'No.',
+      medicalLabel: 'Medical Certificate',
+      languageProfLabel: 'Language Proficiency',
+      endorsementsLabel: 'Endorsements & Ratings',
+      typeRatingPrefix: 'Type Rating —',
+      hours: 'Flight Time Summary',
+      experience: 'Flight & Airline Experience',
+      education: 'Aviation Training & Education',
+      certs: 'Additional Certifications & Languages',
+      languagesLabel: 'Languages',
+    },
+    faa: {
+      summary: 'Executive Flight Summary',
+      licenses: 'Certificates, Ratings & Medical',
+      licenseLabel: 'Certificate',
+      medicalLabel: 'Medical',
+      languageProfLabel: 'Language / Radio',
+      endorsementsLabel: 'Endorsements & Privileges',
+      hours: 'Flight Time Breakdown',
+      experience: 'Airline & Aviation Experience',
+      education: 'Education & Flight Training',
+      certs: 'Additional Qualifications & Languages',
+      languagesLabel: 'Languages',
+    },
+    cadet: {
+      summary: 'Pilot Profile & Objective',
+      licenses: 'EASA/ICAO Licenses & Medical Certificate',
+      licenseLabel: 'License',
+      licenseNo: 'No.',
+      medicalLabel: 'Medical Certificate',
+      languageProfLabel: 'ICAO English Proficiency',
+      endorsementsLabel: 'Key Ratings & Courses',
+      ratingPrefix: 'Rating',
+      hours: 'Flight & Simulator Hours',
+      education: 'Flight Training (ATO / MCC / UPRT)',
+      experience: 'Aviation & Professional Experience',
+      certs: 'Certifications, Safety & Languages',
+      languagesLabel: 'Languages',
+    },
+  },
+} as const;
 
 function buildHoursCells(data: PilotCVData): Array<{ label: string; value: string }> {
   const fh = data.flightHours;
@@ -30,7 +137,8 @@ function buildHoursCells(data: PilotCVData): Array<{ label: string; value: strin
   return rows.filter((r) => nonEmpty(r.value) !== '' && nonEmpty(r.value) !== '0');
 }
 
-function renderFlightHoursTable(data: PilotCVData, isEnglish: boolean): string {
+function renderFlightHoursTable(data: PilotCVData, lang: Language): string {
+  const copy = TEMPLATE_COPY[lang];
   const metrics = buildHoursCells(data);
   if (metrics.length === 0 && data.flightHours.breakdown.length === 0) {
     return '';
@@ -59,13 +167,13 @@ ${vals}
 
   const breakdownHtml =
     data.flightHours.breakdown.length > 0
-      ? `      <p class="sub-label">${isEnglish ? 'Flight Hours by Aircraft Type' : 'Desglose por Tipo de Aeronave'}</p>
+      ? `      <p class="sub-label">${copy.hoursByAircraft}</p>
       <ul class="compact-list">
 ${data.flightHours.breakdown
   .filter((b) => nonEmpty(b.aircraft) || nonEmpty(b.hours))
   .map(
     (b) =>
-      `        <li><strong>${escapeHtml(b.aircraft)}</strong>: ${escapeHtml(b.hours)} ${isEnglish ? 'hrs' : 'horas'}${nonEmpty(b.role) ? ` (${escapeHtml(b.role)})` : ''}</li>`
+      `        <li><strong>${escapeHtml(b.aircraft)}</strong>: ${escapeHtml(b.hours)} ${copy.hoursUnit}${nonEmpty(b.role) ? ` (${escapeHtml(b.role)})` : ''}</li>`
   )
   .join('\n')}
       </ul>`
@@ -76,7 +184,9 @@ ${data.flightHours.breakdown
     .join('\n');
 }
 
-function renderEasaClassic(data: PilotCVData, pageFormat: PageFormat): string {
+function renderEasaClassic(data: PilotCVData, pageFormat: PageFormat, lang: Language): string {
+  const copy = TEMPLATE_COPY[lang];
+  const t = copy.easa;
   const { personal, licenses, summary, experience, education, certifications, languages } = data;
   const contactLine1 = [personal.location, personal.phone, personal.email, personal.linkedin]
     .map(nonEmpty)
@@ -96,7 +206,7 @@ ${licenses.typeRatings
   .filter((tr) => nonEmpty(tr.aircraft))
   .map(
     (tr) =>
-      `        <li><strong>Type Rating — ${escapeHtml(tr.aircraft)}</strong> (${escapeHtml(tr.role)}): ${escapeHtml(tr.status)}${nonEmpty(tr.validUntil) ? ` — Validez: ${escapeHtml(tr.validUntil)}` : ''}</li>`
+      `        <li><strong>${t.typeRatingPrefix} ${escapeHtml(tr.aircraft)}</strong> (${escapeHtml(tr.role)}): ${escapeHtml(tr.status)}${nonEmpty(tr.validUntil) && tr.validUntil !== 'N/A' ? ` — ${copy.validUntil}: ${escapeHtml(tr.validUntil)}` : ''}</li>`
   )
   .join('\n')}
       </ul>`
@@ -106,7 +216,12 @@ ${licenses.typeRatings
     .filter((exp) => nonEmpty(exp.operator) || nonEmpty(exp.role))
     .map((exp) => {
       const dateSpan = [exp.startDate, exp.endDate].map(nonEmpty).filter(Boolean).join(' – ');
-      const meta = [exp.operator, exp.aircraft ? `Flota: ${exp.aircraft}` : '', exp.location, dateSpan]
+      const meta = [
+        exp.operator,
+        exp.aircraft ? `${copy.fleetPrefix}: ${exp.aircraft}` : '',
+        exp.location,
+        dateSpan,
+      ]
         .map(nonEmpty)
         .filter(Boolean)
         .join(' | ');
@@ -144,10 +259,10 @@ ${nonEmpty(edu.details) ? `        <p class="entry-detail">${escapeHtml(edu.deta
     .join('\n');
 
   return `<!DOCTYPE html>
-<html lang="es">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(personal.fullName || 'Curriculum Piloto')} - CV Aeronáutico ATS</title>
+  <title>${escapeHtml(personal.fullName || copy.docTitleFallback)} - ${copy.docTitleSuffix}</title>
   <style>
     @page {
       size: ${pageCssSize};
@@ -312,32 +427,32 @@ ${contactLine2 ? `      <p class="contact-line">${escapeHtml(contactLine2)}</p>`
 ${
   nonEmpty(summary)
     ? `    <section>
-      <h2>Perfil Profesional</h2>
+      <h2>${t.summary}</h2>
       <p class="summary-text" data-field="summary">${escapeHtml(summary)}</p>
     </section>
 `
     : ''
 }
     <section>
-      <h2>Licencias, Habilitaciones y Certificado Médico</h2>
+      <h2>${escapeHtml(t.licenses)}</h2>
       <ul class="kv-list">
-${nonEmpty(licenses.licenseType) ? `        <li><strong>Licencia (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${nonEmpty(licenses.licenseNumber) ? ` — N.º ${escapeHtml(licenses.licenseNumber)}` : ''}</li>` : ''}
-${nonEmpty(licenses.medicalClass) ? `        <li><strong>Certificado Médico:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>` : ''}
-${nonEmpty(licenses.icaoEnglish) ? `        <li><strong>Competencia Lingüística:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>` : ''}
-${nonEmpty(licenses.endorsements) ? `        <li><strong>Habilitaciones / Endorsements:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>` : ''}
+${nonEmpty(licenses.licenseType) ? `        <li><strong>${t.licenseLabel} (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${nonEmpty(licenses.licenseNumber) ? ` — ${t.licenseNo} ${escapeHtml(licenses.licenseNumber)}` : ''}</li>` : ''}
+${nonEmpty(licenses.medicalClass) ? `        <li><strong>${t.medicalLabel}:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>` : ''}
+${nonEmpty(licenses.icaoEnglish) ? `        <li><strong>${t.languageProfLabel}:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>` : ''}
+${nonEmpty(licenses.endorsements) ? `        <li><strong>${escapeHtml(t.endorsementsLabel)}:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>` : ''}
       </ul>
 ${typeRatingsHtml}
     </section>
 
     <section>
-      <h2>Resumen de Horas de Vuelo</h2>
-${renderFlightHoursTable(data, false)}
+      <h2>${t.hours}</h2>
+${renderFlightHoursTable(data, lang)}
     </section>
 
 ${
   experienceHtml
     ? `    <section>
-      <h2>Experiencia de Vuelo y Operaciones</h2>
+      <h2>${escapeHtml(t.experience)}</h2>
 ${experienceHtml}
     </section>
 `
@@ -346,7 +461,7 @@ ${experienceHtml}
 ${
   educationHtml
     ? `    <section>
-      <h2>Formación Aeronáutica y Académica</h2>
+      <h2>${escapeHtml(t.education)}</h2>
 ${educationHtml}
     </section>
 `
@@ -355,10 +470,10 @@ ${educationHtml}
 ${
   certsHtml || nonEmpty(languages)
     ? `    <section>
-      <h2>Certificaciones Adicionales e Idiomas</h2>
+      <h2>${escapeHtml(t.certs)}</h2>
       <ul class="compact-list">
 ${certsHtml}
-${nonEmpty(languages) ? `        <li><strong>Idiomas:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>` : ''}
+${nonEmpty(languages) ? `        <li><strong>${t.languagesLabel}:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>` : ''}
       </ul>
     </section>
 `
@@ -368,7 +483,9 @@ ${nonEmpty(languages) ? `        <li><strong>Idiomas:</strong> <span data-field=
 </html>`;
 }
 
-function renderFaaMajor(data: PilotCVData, pageFormat: PageFormat): string {
+function renderFaaMajor(data: PilotCVData, pageFormat: PageFormat, lang: Language): string {
+  const copy = TEMPLATE_COPY[lang];
+  const t = copy.faa;
   const { personal, licenses, summary, experience, education, certifications, languages } = data;
   const contactLine = [personal.location, personal.phone, personal.email, personal.linkedin]
     .map(nonEmpty)
@@ -385,7 +502,7 @@ function renderFaaMajor(data: PilotCVData, pageFormat: PageFormat): string {
     .filter((tr) => nonEmpty(tr.aircraft))
     .map(
       (tr) =>
-        `        <li><strong>${escapeHtml(tr.aircraft)}</strong> — ${escapeHtml(tr.role)} (${escapeHtml(tr.status)}${nonEmpty(tr.validUntil) && tr.validUntil !== 'N/A' ? `, Valid: ${escapeHtml(tr.validUntil)}` : ''})</li>`
+        `        <li><strong>${escapeHtml(tr.aircraft)}</strong> — ${escapeHtml(tr.role)} (${escapeHtml(tr.status)}${nonEmpty(tr.validUntil) && tr.validUntil !== 'N/A' ? `, ${copy.validUntil}: ${escapeHtml(tr.validUntil)}` : ''})</li>`
     )
     .join('\n');
 
@@ -428,10 +545,10 @@ ${nonEmpty(edu.details) ? `        <p class="entry-detail">${escapeHtml(edu.deta
     .join('\n');
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(personal.fullName || 'Pilot Resume')} - FAA ATS Aviation Resume</title>
+  <title>${escapeHtml(personal.fullName || copy.docTitleFallback)} - FAA ${copy.docTitleSuffix}</title>
   <style>
     @page {
       size: ${pageCssSize};
@@ -581,32 +698,32 @@ ${eligibilityLine ? `      <p class="contact-line">${escapeHtml(eligibilityLine)
 ${
   nonEmpty(summary)
     ? `    <section>
-      <h2>Executive Flight Summary</h2>
+      <h2>${escapeHtml(t.summary)}</h2>
       <p data-field="summary">${escapeHtml(summary)}</p>
     </section>
 `
     : ''
 }
     <section>
-      <h2>Certificates, Ratings &amp; Medical</h2>
+      <h2>${escapeHtml(t.licenses)}</h2>
       <ul>
-${nonEmpty(licenses.licenseType) ? `        <li><strong>Certificate (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${nonEmpty(licenses.licenseNumber) ? ` — ${escapeHtml(licenses.licenseNumber)}` : ''}</li>` : ''}
-${nonEmpty(licenses.medicalClass) ? `        <li><strong>Medical:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>` : ''}
-${nonEmpty(licenses.icaoEnglish) ? `        <li><strong>Language / Radio:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>` : ''}
-${nonEmpty(licenses.endorsements) ? `        <li><strong>Endorsements &amp; Privileges:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>` : ''}
+${nonEmpty(licenses.licenseType) ? `        <li><strong>${t.licenseLabel} (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${nonEmpty(licenses.licenseNumber) ? ` — ${escapeHtml(licenses.licenseNumber)}` : ''}</li>` : ''}
+${nonEmpty(licenses.medicalClass) ? `        <li><strong>${t.medicalLabel}:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>` : ''}
+${nonEmpty(licenses.icaoEnglish) ? `        <li><strong>${t.languageProfLabel}:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>` : ''}
+${nonEmpty(licenses.endorsements) ? `        <li><strong>${escapeHtml(t.endorsementsLabel)}:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>` : ''}
 ${typeRatingsLine}
       </ul>
     </section>
 
     <section>
-      <h2>Flight Time Breakdown</h2>
-${renderFlightHoursTable(data, true)}
+      <h2>${escapeHtml(t.hours)}</h2>
+${renderFlightHoursTable(data, lang)}
     </section>
 
 ${
   experienceHtml
     ? `    <section>
-      <h2>Airline &amp; Aviation Experience</h2>
+      <h2>${escapeHtml(t.experience)}</h2>
 ${experienceHtml}
     </section>
 `
@@ -615,7 +732,7 @@ ${experienceHtml}
 ${
   educationHtml
     ? `    <section>
-      <h2>Education &amp; Flight Training</h2>
+      <h2>${escapeHtml(t.education)}</h2>
 ${educationHtml}
     </section>
 `
@@ -624,10 +741,10 @@ ${educationHtml}
 ${
   certsHtml || nonEmpty(languages)
     ? `    <section>
-      <h2>Additional Qualifications &amp; Languages</h2>
+      <h2>${escapeHtml(t.certs)}</h2>
       <ul>
 ${certsHtml}
-${nonEmpty(languages) ? `        <li><strong>Languages:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>` : ''}
+${nonEmpty(languages) ? `        <li><strong>${t.languagesLabel}:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>` : ''}
       </ul>
     </section>
 `
@@ -637,7 +754,9 @@ ${nonEmpty(languages) ? `        <li><strong>Languages:</strong> <span data-fiel
 </html>`;
 }
 
-function renderCadetFrozenAtpl(data: PilotCVData, pageFormat: PageFormat): string {
+function renderCadetFrozenAtpl(data: PilotCVData, pageFormat: PageFormat, lang: Language): string {
+  const copy = TEMPLATE_COPY[lang];
+  const t = copy.cadet;
   const { personal, licenses, summary, experience, education, certifications, languages } = data;
   const contactLine = [personal.location, personal.phone, personal.email, personal.linkedin]
     .map(nonEmpty)
@@ -656,7 +775,7 @@ function renderCadetFrozenAtpl(data: PilotCVData, pageFormat: PageFormat): strin
           .filter((tr) => nonEmpty(tr.aircraft))
           .map(
             (tr) =>
-              `        <li><strong>Habilitación ${escapeHtml(tr.aircraft)}</strong> (${escapeHtml(tr.role)}): ${escapeHtml(tr.status)}${nonEmpty(tr.validUntil) ? ` — Válida hasta ${escapeHtml(tr.validUntil)}` : ''}</li>`
+              `        <li><strong>${t.ratingPrefix} ${escapeHtml(tr.aircraft)}</strong> (${escapeHtml(tr.role)}): ${escapeHtml(tr.status)}${nonEmpty(tr.validUntil) && tr.validUntil !== 'N/A' ? ` — ${copy.validUntilCadet} ${escapeHtml(tr.validUntil)}` : ''}</li>`
           )
           .join('\n')
       : '';
@@ -700,10 +819,10 @@ ${bullets ? `        <ul>\n${bullets}\n        </ul>` : ''}
     .join('\n');
 
   return `<!DOCTYPE html>
-<html lang="es">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(personal.fullName || 'CV Cadete Piloto')} - Frozen ATPL ATS</title>
+  <title>${escapeHtml(personal.fullName || copy.docTitleFallback)} - Frozen ATPL ATS</title>
   <style>
     @page {
       size: ${pageCssSize};
@@ -855,32 +974,32 @@ ${mobilityLine ? `      <p class="contact-line">${escapeHtml(mobilityLine)}</p>`
 ${
   nonEmpty(summary)
     ? `    <section>
-      <h2>Objetivo y Perfil de Piloto</h2>
+      <h2>${escapeHtml(t.summary)}</h2>
       <p data-field="summary">${escapeHtml(summary)}</p>
     </section>
 `
     : ''
 }
     <section>
-      <h2>Licencias EASA/OACI y Certificado Médico</h2>
+      <h2>${escapeHtml(t.licenses)}</h2>
       <ul>
-${nonEmpty(licenses.licenseType) ? `        <li><strong>Licencia (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${nonEmpty(licenses.licenseNumber) ? ` — N.º ${escapeHtml(licenses.licenseNumber)}` : ''}</li>` : ''}
-${nonEmpty(licenses.medicalClass) ? `        <li><strong>Reconocimiento Médico:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>` : ''}
-${nonEmpty(licenses.icaoEnglish) ? `        <li><strong>Nivel de Inglés OACI:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>` : ''}
-${nonEmpty(licenses.endorsements) ? `        <li><strong>Habilitaciones y Cursos Clave:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>` : ''}
+${nonEmpty(licenses.licenseType) ? `        <li><strong>${t.licenseLabel} (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${nonEmpty(licenses.licenseNumber) ? ` — ${t.licenseNo} ${escapeHtml(licenses.licenseNumber)}` : ''}</li>` : ''}
+${nonEmpty(licenses.medicalClass) ? `        <li><strong>${t.medicalLabel}:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>` : ''}
+${nonEmpty(licenses.icaoEnglish) ? `        <li><strong>${t.languageProfLabel}:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>` : ''}
+${nonEmpty(licenses.endorsements) ? `        <li><strong>${escapeHtml(t.endorsementsLabel)}:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>` : ''}
 ${typeRatingsHtml}
       </ul>
     </section>
 
     <section>
-      <h2>Horas de Vuelo y Simulador</h2>
-${renderFlightHoursTable(data, false)}
+      <h2>${escapeHtml(t.hours)}</h2>
+${renderFlightHoursTable(data, lang)}
     </section>
 
 ${
   educationHtml
     ? `    <section>
-      <h2>Formación Aeronáutica (ATO / MCC / UPRT)</h2>
+      <h2>${escapeHtml(t.education)}</h2>
 ${educationHtml}
     </section>
 `
@@ -889,7 +1008,7 @@ ${educationHtml}
 ${
   experienceHtml
     ? `    <section>
-      <h2>Experiencia Aeronáutica y Profesional</h2>
+      <h2>${escapeHtml(t.experience)}</h2>
 ${experienceHtml}
     </section>
 `
@@ -898,10 +1017,10 @@ ${experienceHtml}
 ${
   certsHtml || nonEmpty(languages)
     ? `    <section>
-      <h2>Certificaciones, Seguridad e Idiomas</h2>
+      <h2>${escapeHtml(t.certs)}</h2>
       <ul>
 ${certsHtml}
-${nonEmpty(languages) ? `        <li><strong>Idiomas:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>` : ''}
+${nonEmpty(languages) ? `        <li><strong>${t.languagesLabel}:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>` : ''}
       </ul>
     </section>
 `
@@ -914,16 +1033,17 @@ ${nonEmpty(languages) ? `        <li><strong>Idiomas:</strong> <span data-field=
 export function renderPilotTemplate(
   templateId: TemplateId,
   data: PilotCVData,
-  pageFormat: PageFormat
+  pageFormat: PageFormat,
+  lang: Language = 'es'
 ): string {
   switch (templateId) {
     case 'faa-major':
-      return renderFaaMajor(data, pageFormat);
+      return renderFaaMajor(data, pageFormat, lang);
     case 'cadet-frozen-atpl':
-      return renderCadetFrozenAtpl(data, pageFormat);
+      return renderCadetFrozenAtpl(data, pageFormat, lang);
     case 'easa-classic':
     default:
-      return renderEasaClassic(data, pageFormat);
+      return renderEasaClassic(data, pageFormat, lang);
   }
 }
 
@@ -1010,12 +1130,86 @@ export interface HtmlSnippet {
   code: string;
 }
 
-export const AVIATION_SNIPPETS: HtmlSnippet[] = [
-  {
-    id: 'flight-hours',
-    label: '+ Tabla Horas',
-    description: 'Inserta una tabla ATS-safe de horas de vuelo',
-    code: `    <section>
+export function getAviationSnippets(lang: Language): HtmlSnippet[] {
+  if (lang === 'en') {
+    return [
+      {
+        id: 'flight-hours',
+        label: '+ Hours Table',
+        description: 'Insert an ATS-safe flight hours summary table',
+        code: `    <section>
+      <h2>Flight Time Summary</h2>
+      <table class="hours-table">
+        <thead>
+          <tr>
+            <th>Total Time (TT)</th>
+            <th>PIC</th>
+            <th>SIC</th>
+            <th>Multi-Engine</th>
+            <th>Jet / MPA</th>
+            <th>IFR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>2,500 h</td>
+            <td>850 h</td>
+            <td>1,650 h</td>
+            <td>2,200 h</td>
+            <td>2,050 h</td>
+            <td>2,100 h</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>`,
+      },
+      {
+        id: 'type-rating',
+        label: '+ Type Rating',
+        description: 'Type Rating block with LPC/OPC validity',
+        code: `    <section>
+      <h2>Type Ratings</h2>
+      <ul>
+        <li><strong>Airbus A320 Family (MPA / IR):</strong> Current (LPC/OPC valid) — Valid until: 12/2027</li>
+        <li><strong>Boeing 737 NG/MAX (MPA / IR):</strong> Renewable — Last LPC: 05/2024</li>
+      </ul>
+    </section>`,
+      },
+      {
+        id: 'experience-entry',
+        label: '+ Experience',
+        description: 'Airline flight experience entry with bullet highlights',
+        code: `    <article class="entry">
+      <h3>First Officer — Airbus A320</h3>
+      <p class="entry-meta">Commercial Airline | Fleet: A320ceo/neo | Madrid (LEMD) | 01/2023 – Present</p>
+      <ul>
+        <li>Operate scheduled EASA Part-CAT commercial flights across high-density European routes.</li>
+        <li>Execute LVO CAT IIIB approaches, PBN/RNP procedures, and active CRM/TEM flight deck practices.</li>
+      </ul>
+    </article>`,
+      },
+      {
+        id: 'aviation-certs',
+        label: '+ Certifications',
+        description: 'Mandatory aviation courses and qualifications list',
+        code: `    <section>
+      <h2>Aviation Certifications</h2>
+      <ul>
+        <li><strong>Advanced UPRT (FCL.745.A):</strong> Completed on certified aerobatic aircraft.</li>
+        <li><strong>CRM, SEPT, Dangerous Goods &amp; Security:</strong> Current annual EASA Part-ORO recurrents.</li>
+        <li><strong>LVO CAT IIIB &amp; PBN/RNP:</strong> Active operational approvals.</li>
+      </ul>
+    </section>`,
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'flight-hours',
+      label: '+ Tabla Horas',
+      description: 'Inserta una tabla ATS-safe de horas de vuelo',
+      code: `    <section>
       <h2>Resumen de Horas de Vuelo</h2>
       <table class="hours-table">
         <thead>
@@ -1040,24 +1234,24 @@ export const AVIATION_SNIPPETS: HtmlSnippet[] = [
         </tbody>
       </table>
     </section>`,
-  },
-  {
-    id: 'type-rating',
-    label: '+ Type Rating',
-    description: 'Bloque de habilitación de tipo con vigencia LPC/OPC',
-    code: `    <section>
+    },
+    {
+      id: 'type-rating',
+      label: '+ Type Rating',
+      description: 'Bloque de habilitación de tipo con vigencia LPC/OPC',
+      code: `    <section>
       <h2>Habilitaciones de Tipo (Type Ratings)</h2>
       <ul>
         <li><strong>Airbus A320 Family (MPA / IR):</strong> Vigente (LPC/OPC al día) — Validez: 12/2027</li>
         <li><strong>Boeing 737 NG/MAX (MPA / IR):</strong> Renovable — Último LPC: 05/2024</li>
       </ul>
     </section>`,
-  },
-  {
-    id: 'experience-entry',
-    label: '+ Experiencia',
-    description: 'Bloque de experiencia en aerolínea con viñetas de logros',
-    code: `    <article class="entry">
+    },
+    {
+      id: 'experience-entry',
+      label: '+ Experiencia',
+      description: 'Bloque de experiencia en aerolínea con viñetas de logros',
+      code: `    <article class="entry">
       <h3>First Officer — Airbus A320</h3>
       <p class="entry-meta">Aerolínea Comercial | Flota: A320ceo/neo | Madrid (LEMD) | 01/2023 – Actualidad</p>
       <ul>
@@ -1065,12 +1259,12 @@ export const AVIATION_SNIPPETS: HtmlSnippet[] = [
         <li>Cumplimiento de procedimientos LVO CAT IIIB, aproximaciones PBN/RNP y gestión CRM/TEM.</li>
       </ul>
     </article>`,
-  },
-  {
-    id: 'aviation-certs',
-    label: '+ Certificaciones',
-    description: 'Lista de cursos obligatorios aeronáuticos',
-    code: `    <section>
+    },
+    {
+      id: 'aviation-certs',
+      label: '+ Certificaciones',
+      description: 'Lista de cursos obligatorios aeronáuticos',
+      code: `    <section>
       <h2>Certificaciones Aeronáuticas</h2>
       <ul>
         <li><strong>Advanced UPRT (FCL.745.A):</strong> Completado en aeronave acrobática certificada.</li>
@@ -1078,5 +1272,6 @@ export const AVIATION_SNIPPETS: HtmlSnippet[] = [
         <li><strong>LVO CAT IIIB &amp; PBN/RNP:</strong> Habilitaciones operacionales activas.</li>
       </ul>
     </section>`,
-  },
-];
+    },
+  ];
+}

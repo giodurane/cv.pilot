@@ -9,7 +9,15 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { PILOT_PRESETS, TEMPLATES } from './data/presets';
-import type { LeftTab, PageFormat, PilotCVData, RightTab, TemplateId } from './types/pilot';
+import { TRANSLATIONS } from './i18n/translations';
+import type {
+  Language,
+  LeftTab,
+  PageFormat,
+  PilotCVData,
+  RightTab,
+  TemplateId,
+} from './types/pilot';
 import { renderPilotTemplate, syncKnownFieldsFromHtml } from './templates/renderTemplates';
 import { analyzeHtmlForAts } from './utils/atsAnalyzer';
 import { downloadHtmlFile, printHtmlToVectorPdf } from './utils/printPdf';
@@ -20,29 +28,35 @@ import { PreviewPane } from './components/PreviewPane';
 import { AtsInspectorPane } from './components/AtsInspectorPane';
 import { PrintGuideModal } from './components/PrintGuideModal';
 
-const STORAGE_KEY = 'cv-pilot:workspace:v1';
+const STORAGE_KEY = 'cv-pilot:workspace:v2';
 const SKIP_PRINT_GUIDE_KEY = 'cv-pilot:skip-print-guide';
 
 interface PersistedState {
+  lang: Language;
   pilotData: PilotCVData;
   templateId: TemplateId;
   pageFormat: PageFormat;
   htmlCode: string;
   isCustomHtml: boolean;
+  activePresetId: string | null;
 }
 
 function loadInitialState(): PersistedState {
   const defaultPreset = PILOT_PRESETS[0];
+  const defaultLang: Language = 'es';
   const fallback: PersistedState = {
-    pilotData: defaultPreset.data,
+    lang: defaultLang,
+    pilotData: defaultPreset.data[defaultLang],
     templateId: defaultPreset.recommendedTemplate,
     pageFormat: defaultPreset.recommendedFormat,
     htmlCode: renderPilotTemplate(
       defaultPreset.recommendedTemplate,
-      defaultPreset.data,
-      defaultPreset.recommendedFormat
+      defaultPreset.data[defaultLang],
+      defaultPreset.recommendedFormat,
+      defaultLang
     ),
     isCustomHtml: false,
+    activePresetId: defaultPreset.id,
   };
 
   try {
@@ -52,12 +66,15 @@ function loadInitialState(): PersistedState {
     if (!parsed.pilotData || !parsed.templateId || !parsed.pageFormat || !parsed.htmlCode) {
       return fallback;
     }
+    const lang: Language = parsed.lang === 'en' ? 'en' : 'es';
     return {
+      lang,
       pilotData: parsed.pilotData,
       templateId: parsed.templateId,
       pageFormat: parsed.pageFormat,
       htmlCode: parsed.htmlCode,
       isCustomHtml: Boolean(parsed.isCustomHtml),
+      activePresetId: parsed.activePresetId ?? null,
     };
   } catch {
     return fallback;
@@ -67,17 +84,23 @@ function loadInitialState(): PersistedState {
 export function App() {
   const initial = useMemo(() => loadInitialState(), []);
 
+  const [lang, setLang] = useState<Language>(initial.lang);
   const [pilotData, setPilotData] = useState<PilotCVData>(initial.pilotData);
   const [templateId, setTemplateId] = useState<TemplateId>(initial.templateId);
   const [pageFormat, setPageFormat] = useState<PageFormat>(initial.pageFormat);
   const [htmlCode, setHtmlCode] = useState<string>(initial.htmlCode);
   const [isCustomHtml, setIsCustomHtml] = useState<boolean>(initial.isCustomHtml);
+  const [activePresetId, setActivePresetId] = useState<string | null>(initial.activePresetId);
 
   const [leftTab, setLeftTab] = useState<LeftTab>('form');
   const [rightTab, setRightTab] = useState<RightTab>('preview');
-  const [mobileView, setMobileView] = useState<'form' | 'html' | 'preview' | 'ats' | 'plaintext'>('preview');
+  const [mobileView, setMobileView] = useState<'form' | 'html' | 'preview' | 'ats' | 'plaintext'>(
+    'preview'
+  );
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const t = TRANSLATIONS[lang];
 
   const handleSelectMobileView = useCallback(
     (view: 'form' | 'html' | 'preview' | 'ats' | 'plaintext') => {
@@ -101,33 +124,66 @@ export function App() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
   // Persist workspace to localStorage
   useEffect(() => {
     try {
       const state: PersistedState = {
+        lang,
         pilotData,
         templateId,
         pageFormat,
         htmlCode,
         isCustomHtml,
+        activePresetId,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [pilotData, templateId, pageFormat, htmlCode, isCustomHtml]);
+  }, [activePresetId, htmlCode, isCustomHtml, lang, pageFormat, pilotData, templateId]);
 
   // Live ATS validation report
-  const atsReport = useMemo(() => analyzeHtmlForAts(htmlCode), [htmlCode]);
+  const atsReport = useMemo(() => analyzeHtmlForAts(htmlCode, lang), [htmlCode, lang]);
+
+  const handleLangChange = useCallback(
+    (nextLang: Language) => {
+      if (nextLang === lang) return;
+
+      let nextData = pilotData;
+
+      // If the user hasn't customized the active preset data, swap smoothly to the preset's translated version
+      if (activePresetId) {
+        const preset = PILOT_PRESETS.find((p) => p.id === activePresetId);
+        if (preset && JSON.stringify(pilotData) === JSON.stringify(preset.data[lang])) {
+          nextData = preset.data[nextLang];
+          setPilotData(nextData);
+        }
+      }
+
+      setLang(nextLang);
+
+      if (!isCustomHtml) {
+        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat, nextLang));
+      }
+
+      showToast(TRANSLATIONS[nextLang].toasts.languageChanged);
+    },
+    [activePresetId, isCustomHtml, lang, pageFormat, pilotData, showToast, templateId]
+  );
 
   const handleFormChange = useCallback(
     (nextData: PilotCVData) => {
       setPilotData(nextData);
+      setActivePresetId(null);
       if (!isCustomHtml) {
-        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat));
+        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat, lang));
       }
     },
-    [isCustomHtml, pageFormat, templateId]
+    [isCustomHtml, lang, pageFormat, templateId]
   );
 
   const handleHtmlChange = useCallback((nextHtml: string) => {
@@ -135,66 +191,81 @@ export function App() {
     setIsCustomHtml(true);
 
     // Lightweight reverse sync for tagged fields so form stays aligned when editing inline text
-    setPilotData((prev) => syncKnownFieldsFromHtml(nextHtml, prev) ?? prev);
+    setPilotData((prev) => {
+      const synced = syncKnownFieldsFromHtml(nextHtml, prev);
+      if (synced) {
+        setActivePresetId(null);
+        return synced;
+      }
+      return prev;
+    });
   }, []);
 
   const handleResyncHtmlFromForm = useCallback(() => {
-    setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat));
+    setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat, lang));
     setIsCustomHtml(false);
-    showToast('HTML sincronizado con los datos del formulario');
-  }, [pageFormat, pilotData, showToast, templateId]);
+    showToast(t.toasts.syncedFromForm);
+  }, [lang, pageFormat, pilotData, showToast, t.toasts.syncedFromForm, templateId]);
 
   const handleTemplateChange = useCallback(
     (nextTemplateId: TemplateId) => {
-      const meta = TEMPLATES.find((t) => t.id === nextTemplateId);
+      const meta = TEMPLATES.find((tpl) => tpl.id === nextTemplateId);
       const nextFormat = meta?.defaultPageFormat ?? pageFormat;
       setTemplateId(nextTemplateId);
       setPageFormat(nextFormat);
-      setHtmlCode(renderPilotTemplate(nextTemplateId, pilotData, nextFormat));
+      setHtmlCode(renderPilotTemplate(nextTemplateId, pilotData, nextFormat, lang));
       setIsCustomHtml(false);
-      showToast(`Plantilla aplicada: ${meta?.name ?? nextTemplateId}`);
+      showToast(t.toasts.templateApplied(meta?.name[lang] ?? nextTemplateId));
     },
-    [pageFormat, pilotData, showToast]
+    [lang, pageFormat, pilotData, showToast, t.toasts]
   );
 
   const handlePageFormatChange = useCallback(
     (nextFormat: PageFormat) => {
       setPageFormat(nextFormat);
       if (!isCustomHtml) {
-        setHtmlCode(renderPilotTemplate(templateId, pilotData, nextFormat));
+        setHtmlCode(renderPilotTemplate(templateId, pilotData, nextFormat, lang));
       } else {
-        // Update @page size in custom HTML if present
         const cssSize = nextFormat === 'Letter' ? 'letter' : 'A4';
         setHtmlCode((prev) =>
           prev.replace(/(@page\s*\{[^}]*size\s*:\s*)(A4|letter)/i, `$1${cssSize}`)
         );
       }
     },
-    [isCustomHtml, pilotData, templateId]
+    [isCustomHtml, lang, pilotData, templateId]
   );
 
   const handleLoadPreset = useCallback(
     (presetId: string) => {
       const preset = PILOT_PRESETS.find((p) => p.id === presetId);
       if (!preset) return;
-      setPilotData(preset.data);
+      const localizedData = preset.data[lang];
+      setPilotData(localizedData);
+      setActivePresetId(preset.id);
       setTemplateId(preset.recommendedTemplate);
       setPageFormat(preset.recommendedFormat);
       setHtmlCode(
-        renderPilotTemplate(preset.recommendedTemplate, preset.data, preset.recommendedFormat)
+        renderPilotTemplate(
+          preset.recommendedTemplate,
+          localizedData,
+          preset.recommendedFormat,
+          lang
+        )
       );
       setIsCustomHtml(false);
-      showToast(`Perfil cargado: ${preset.label}`);
+      showToast(t.toasts.presetLoaded(preset.label[lang]));
     },
-    [showToast]
+    [lang, showToast, t.toasts]
   );
 
   const triggerPdfPrint = useCallback(() => {
     const filename = pilotData.personal.fullName
       ? `${pilotData.personal.fullName} - Pilot CV ATS`
-      : 'CV Piloto ATS';
+      : lang === 'en'
+        ? 'Pilot Resume ATS'
+        : 'CV Piloto ATS';
     printHtmlToVectorPdf(htmlCode, pageFormat, filename);
-  }, [htmlCode, pageFormat, pilotData.personal.fullName]);
+  }, [htmlCode, lang, pageFormat, pilotData.personal.fullName]);
 
   const handleExportPdfClick = useCallback(() => {
     const skip = localStorage.getItem(SKIP_PRINT_GUIDE_KEY) === 'true';
@@ -218,19 +289,20 @@ export function App() {
 
   const handleDownloadHtml = useCallback(() => {
     downloadHtmlFile(htmlCode, pilotData.personal.fullName || 'cv-piloto-ats');
-    showToast('Archivo .html descargado');
-  }, [htmlCode, pilotData.personal.fullName, showToast]);
+    showToast(t.toasts.htmlDownloaded);
+  }, [htmlCode, pilotData.personal.fullName, showToast, t.toasts.htmlDownloaded]);
 
   const handleImportHtml = useCallback(
     (importedHtml: string, filename: string) => {
       setHtmlCode(importedHtml);
       setIsCustomHtml(true);
+      setActivePresetId(null);
       setLeftTab('html');
       setRightTab('preview');
       setMobileView('html');
-      showToast(`HTML importado: ${filename}`);
+      showToast(t.toasts.htmlImported(filename));
     },
-    [showToast]
+    [showToast, t.toasts]
   );
 
   const atsBadgeClass =
@@ -240,6 +312,8 @@ export function App() {
   return (
     <div className="app-shell">
       <TopBar
+        lang={lang}
+        onLangChange={handleLangChange}
         templateId={templateId}
         onTemplateChange={handleTemplateChange}
         pageFormat={pageFormat}
@@ -256,7 +330,7 @@ export function App() {
       />
 
       {/* Mobile & portrait tablet unified navigation bar */}
-      <nav className="mobile-tab-strip" aria-label="Navegación principal móvil">
+      <nav className="mobile-tab-strip" aria-label={t.tabs.preview}>
         <button
           id="mtab-preview"
           type="button"
@@ -264,7 +338,7 @@ export function App() {
           onClick={() => handleSelectMobileView('preview')}
         >
           <Eye size={14} />
-          <span>Vista Previa</span>
+          <span>{t.tabs.preview}</span>
         </button>
         <button
           id="mtab-form"
@@ -273,7 +347,7 @@ export function App() {
           onClick={() => handleSelectMobileView('form')}
         >
           <SlidersHorizontal size={14} />
-          <span>Formulario</span>
+          <span>{t.tabs.form}</span>
         </button>
         <button
           id="mtab-html"
@@ -282,7 +356,7 @@ export function App() {
           onClick={() => handleSelectMobileView('html')}
         >
           <Code2 size={14} />
-          <span>HTML</span>
+          <span>{t.tabs.html}</span>
         </button>
         <button
           id="mtab-ats"
@@ -291,7 +365,7 @@ export function App() {
           onClick={() => handleSelectMobileView('ats')}
         >
           <ShieldCheck size={14} />
-          <span>ATS</span>
+          <span>{t.tabs.ats}</span>
           <span className={`tab-badge ${atsBadgeClass}`}>{atsReport.score}</span>
         </button>
         <button
@@ -301,7 +375,7 @@ export function App() {
           onClick={() => handleSelectMobileView('plaintext')}
         >
           <FileText size={14} />
-          <span>Texto ATS</span>
+          <span>{t.tabs.plaintext}</span>
         </button>
       </nav>
 
@@ -309,7 +383,7 @@ export function App() {
         {/* LEFT PANE: DUAL FORM + HTML CODE EDITOR */}
         <section
           className={`pane pane-left ${isMobileLeftActive ? 'mobile-active' : 'mobile-hidden'}`}
-          aria-label="Editor de contenido y HTML"
+          aria-label={t.tabs.formFull}
         >
           <div className="pane-header desktop-pane-header">
             <div className="tab-bar" role="tablist">
@@ -322,7 +396,7 @@ export function App() {
                 onClick={() => handleSelectMobileView('form')}
               >
                 <SlidersHorizontal size={14} />
-                <span>Formulario Piloto</span>
+                <span>{t.tabs.formFull}</span>
               </button>
               <button
                 id="tab-html"
@@ -333,18 +407,19 @@ export function App() {
                 onClick={() => handleSelectMobileView('html')}
               >
                 <Code2 size={14} />
-                <span>Editor HTML</span>
+                <span>{t.tabs.htmlFull}</span>
               </button>
             </div>
 
             <div className={`sync-badge ${isCustomHtml ? 'custom' : 'synced'}`}>
               {isCustomHtml ? <PencilLine size={12} /> : <CheckCircle2 size={12} />}
-              <span>{isCustomHtml ? 'HTML personalizado' : 'Sincronizado'}</span>
+              <span>{isCustomHtml ? t.tabs.customHtml : t.tabs.synced}</span>
             </div>
           </div>
 
           {leftTab === 'form' ? (
             <PilotForm
+              lang={lang}
               data={pilotData}
               onChange={handleFormChange}
               isCustomHtml={isCustomHtml}
@@ -352,6 +427,7 @@ export function App() {
             />
           ) : (
             <HtmlEditorPane
+              lang={lang}
               value={htmlCode}
               onChange={handleHtmlChange}
               isCustomHtml={isCustomHtml}
@@ -363,7 +439,7 @@ export function App() {
         {/* RIGHT PANE: LIVE PREVIEW + ATS VALIDATOR + PLAIN TEXT VIEW */}
         <section
           className={`pane pane-right ${!isMobileLeftActive ? 'mobile-active' : 'mobile-hidden'}`}
-          aria-label="Vista previa y diagnóstico ATS"
+          aria-label={t.tabs.previewFull}
         >
           <div className="pane-header desktop-pane-header">
             <div className="tab-bar" role="tablist">
@@ -376,7 +452,7 @@ export function App() {
                 onClick={() => handleSelectMobileView('preview')}
               >
                 <Eye size={14} />
-                <span>Vista Previa PDF</span>
+                <span>{t.tabs.previewFull}</span>
               </button>
 
               <button
@@ -388,7 +464,7 @@ export function App() {
                 onClick={() => handleSelectMobileView('ats')}
               >
                 <ShieldCheck size={14} />
-                <span>Validador ATS</span>
+                <span>{t.tabs.atsFull}</span>
                 <span className={`tab-badge ${atsBadgeClass}`}>{atsReport.score}</span>
               </button>
 
@@ -401,19 +477,24 @@ export function App() {
                 onClick={() => handleSelectMobileView('plaintext')}
               >
                 <FileText size={14} />
-                <span>Así lo lee un ATS</span>
+                <span>{t.tabs.plaintextFull}</span>
               </button>
             </div>
           </div>
 
-          {rightTab === 'preview' && <PreviewPane html={htmlCode} pageFormat={pageFormat} />}
-          {rightTab === 'ats' && <AtsInspectorPane report={atsReport} mode="ats" />}
-          {rightTab === 'plaintext' && <AtsInspectorPane report={atsReport} mode="plaintext" />}
+          {rightTab === 'preview' && (
+            <PreviewPane lang={lang} html={htmlCode} pageFormat={pageFormat} />
+          )}
+          {rightTab === 'ats' && <AtsInspectorPane lang={lang} report={atsReport} mode="ats" />}
+          {rightTab === 'plaintext' && (
+            <AtsInspectorPane lang={lang} report={atsReport} mode="plaintext" />
+          )}
         </section>
       </main>
 
       {showPrintModal && (
         <PrintGuideModal
+          lang={lang}
           pageFormat={pageFormat}
           onConfirmPrint={handleConfirmPrint}
           onClose={() => setShowPrintModal(false)}

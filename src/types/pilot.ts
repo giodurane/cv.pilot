@@ -1,3 +1,5 @@
+export type Language = 'es' | 'en';
+
 export type TemplateId = 'easa-classic' | 'faa-major' | 'cadet-frozen-atpl';
 
 export type PageFormat = 'A4' | 'Letter';
@@ -117,18 +119,18 @@ export interface AtsReport {
 
 export interface TemplateMetadata {
   id: TemplateId;
-  name: string;
-  shortName: string;
-  region: string;
+  name: Record<Language, string>;
+  shortName: Record<Language, string>;
+  region: Record<Language, string>;
   defaultPageFormat: PageFormat;
-  description: string;
+  description: Record<Language, string>;
 }
 
 export interface PilotPreset {
   id: string;
-  label: string;
-  description: string;
+  label: Record<Language, string>;
+  description: Record<Language, string>;
   recommendedTemplate: TemplateId;
   recommendedFormat: PageFormat;
-  data: PilotCVData;
+  data: Record<Language, PilotCVData>;
 }

@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
-import type { PageFormat } from '../types/pilot';
+import { TRANSLATIONS } from '../i18n/translations';
+import type { Language, PageFormat } from '../types/pilot';
 import { buildPrintableHtml } from '../utils/printPdf';
 
 interface PreviewPaneProps {
+  lang: Language;
   html: string;
   pageFormat: PageFormat;
 }
@@ -11,12 +13,12 @@ interface PreviewPaneProps {
 // Exact CSS pixel equivalents at 96 DPI:
 // A4: 210mm x 297mm = 794px x 1123px
 // US Letter: 8.5in x 11in = 816px x 1056px
-const PAGE_DIMENSIONS: Record<PageFormat, { width: number; height: number; label: string }> = {
-  A4: { width: 794, height: 1123, label: 'A4 · 210×297 mm' },
-  Letter: { width: 816, height: 1056, label: 'US Letter · 8.5×11 in' },
+const PAGE_DIMENSIONS: Record<PageFormat, { width: number; height: number }> = {
+  A4: { width: 794, height: 1123 },
+  Letter: { width: 816, height: 1056 },
 };
 
-export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) => {
+export const PreviewPane: React.FC<PreviewPaneProps> = ({ lang, html, pageFormat }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -25,6 +27,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
   const [fitZoom, setFitZoom] = useState(0.75);
   const [measuredHeight, setMeasuredHeight] = useState<number>(0);
 
+  const t = TRANSLATIONS[lang].preview;
   const dims = PAGE_DIMENSIONS[pageFormat];
   const effectiveZoom = zoomMode === 'fit' ? fitZoom : manualZoom;
   const contentHeight = Math.max(dims.height, measuredHeight);
@@ -92,7 +95,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
             <span className="hide-xs">{pageFormat === 'Letter' ? ' · 8.5×11 in' : ' · 210×297 mm'}</span>
           </span>
           <span className={`page-metric mono ${pageCount > 2 ? 'multi' : ''}`}>
-            {pageCount === 1 ? '1 pág.' : `${pageCount} págs.`}
+            {pageCount === 1 ? t.onePage : t.pages(pageCount)}
           </span>
         </div>
 
@@ -101,7 +104,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
             <button
               type="button"
               className="zoom-btn"
-              title="Alejar"
+              title={t.zoomOut}
               onClick={() => {
                 setZoomMode('manual');
                 setManualZoom((z) => Math.max(0.45, Number((z - 0.1).toFixed(2))));
@@ -115,7 +118,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
             <button
               type="button"
               className="zoom-btn"
-              title="Acercar"
+              title={t.zoomIn}
               onClick={() => {
                 setZoomMode('manual');
                 setManualZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))));
@@ -128,10 +131,10 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => setZoomMode('fit')}
-            title="Ajustar al ancho del panel"
+            title={t.fitTitle}
           >
             <RotateCcw size={12} />
-            <span>Ajustar</span>
+            <span>{t.fit}</span>
           </button>
         </div>
       </div>
@@ -165,7 +168,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
               <iframe
                 ref={iframeRef}
                 id="cv-preview-iframe"
-                title="Vista previa del currículum aeronáutico"
+                title={t.iframeTitle}
                 className="paper-iframe"
                 style={{ height: `${contentHeight}px` }}
                 sandbox="allow-same-origin"
@@ -180,7 +183,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ html, pageFormat }) =>
                   style={{ top: `${topPx}px` }}
                 >
                   <span className="page-break-tag mono">
-                    Salto aprox. Página {idx + 1} → {idx + 2}
+                    {t.pageBreak(idx + 1, idx + 2)}
                   </span>
                 </div>
               ))}

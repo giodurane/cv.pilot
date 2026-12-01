@@ -3,9 +3,12 @@ import CodeMirror from '@uiw/react-codemirror';
 import { html as htmlLang } from '@codemirror/lang-html';
 import { EditorView } from '@codemirror/view';
 import { Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
-import { AVIATION_SNIPPETS } from '../templates/renderTemplates';
+import { TRANSLATIONS } from '../i18n/translations';
+import { getAviationSnippets } from '../templates/renderTemplates';
+import type { Language } from '../types/pilot';
 
 interface HtmlEditorPaneProps {
+  lang: Language;
   value: string;
   onChange: (nextHtml: string) => void;
   isCustomHtml: boolean;
@@ -13,12 +16,15 @@ interface HtmlEditorPaneProps {
 }
 
 export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
+  lang,
   value,
   onChange,
   isCustomHtml,
   onResyncFromForm,
 }) => {
   const [copied, setCopied] = useState(false);
+  const t = TRANSLATIONS[lang].htmlEditor;
+  const snippets = useMemo(() => getAviationSnippets(lang), [lang]);
 
   const extensions = useMemo(
     () => [
@@ -64,9 +70,9 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
         <div className="snippet-group">
           <span className="snippet-label">
             <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />
-            Bloques ATS:
+            {t.blocksLabel}
           </span>
-          {AVIATION_SNIPPETS.map((snippet) => (
+          {snippets.map((snippet) => (
             <button
               key={snippet.id}
               type="button"
@@ -86,10 +92,10 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={onResyncFromForm}
-              title="Regenerar el HTML limpio usando los datos del formulario y la plantilla activa"
+              title={t.regenerateTitle}
             >
               <RefreshCw size={12} />
-              <span>Regenerar desde formulario</span>
+              <span>{t.regenerateFromForm}</span>
             </button>
           )}
           <button
@@ -99,7 +105,7 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
             onClick={handleCopy}
           >
             {copied ? <Check size={12} /> : <Copy size={12} />}
-            <span>{copied ? 'Copiado' : 'Copiar HTML'}</span>
+            <span>{copied ? t.copied : t.copyHtml}</span>
           </button>
         </div>
       </div>
@@ -122,9 +128,10 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
       </div>
 
       <div className="html-statusbar">
-        <span>HTML5 + CSS (Preview aislado y exportación PDF vectorial)</span>
+        <span>{t.statusLeft}</span>
         <span className="mono">
-          {lineCount} líneas · {value.length.toLocaleString('es-ES')} caracteres
+          {lineCount} {t.lines} · {value.length.toLocaleString(lang === 'en' ? 'en-US' : 'es-ES')}{' '}
+          {t.chars}
         </span>
       </div>
     </div>

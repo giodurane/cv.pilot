@@ -1,0 +1,616 @@
+import type { AtsCheckCategory, Language } from '../types/pilot';
+
+export interface AppStrings {
+  brandSub: string;
+  topbar: {
+    template: string;
+    sample: string;
+    loadSamplePlaceholder: string;
+    chooseProfile: string;
+    pageFormatAria: string;
+    languageAria: string;
+    atsTooltip: string;
+    import: string;
+    importTitle: string;
+    downloadHtmlTitle: string;
+    options: string;
+    exportPdfDesktop: string;
+    exportPdfMobile: string;
+    exportPdfTitle: string;
+    mobileTemplateLabel: string;
+    mobilePresetLabel: string;
+    mobileLanguageLabel: string;
+  };
+  tabs: {
+    preview: string;
+    previewFull: string;
+    form: string;
+    formFull: string;
+    html: string;
+    htmlFull: string;
+    ats: string;
+    atsFull: string;
+    plaintext: string;
+    plaintextFull: string;
+    synced: string;
+    customHtml: string;
+  };
+  form: {
+    customHtmlNotice: string;
+    syncHtmlBtn: string;
+    sections: {
+      personal: string;
+      licenses: string;
+      hours: string;
+      experience: string;
+      education: string;
+      extras: string;
+    };
+    personalTitle: string;
+    personalDesc: string;
+    fullName: string;
+    rankTitle: string;
+    location: string;
+    phone: string;
+    email: string;
+    linkedin: string;
+    nationality: string;
+    availability: string;
+    rightToWork: string;
+    summary: string;
+    summaryPlaceholder: string;
+    licensesTitle: string;
+    licensesDesc: string;
+    authority: string;
+    licenseType: string;
+    licenseNumber: string;
+    icaoEnglish: string;
+    medicalClass: string;
+    endorsements: string;
+    typeRatingsHeading: string;
+    addRating: string;
+    ratingItem: string;
+    deleteRating: string;
+    aircraftClass: string;
+    privileges: string;
+    validity: string;
+    statusDetail: string;
+    hoursTitle: string;
+    hoursDesc: string;
+    simulator: string;
+    breakdownHeading: string;
+    addFleet: string;
+    aircraftItem: string;
+    deleteAircraft: string;
+    aircraftModel: string;
+    hoursLabel: string;
+    roleLabel: string;
+    experienceTitle: string;
+    experienceDesc: string;
+    addRole: string;
+    experienceItem: string;
+    deleteExperience: string;
+    roleRank: string;
+    operator: string;
+    fleetAircraft: string;
+    baseLocation: string;
+    startDate: string;
+    endDate: string;
+    highlightsLabel: string;
+    addBullet: string;
+    bulletPlaceholder: string;
+    deleteBullet: string;
+    educationTitle: string;
+    educationDesc: string;
+    addEducation: string;
+    educationItem: string;
+    deleteEducation: string;
+    programDegree: string;
+    atoUniversity: string;
+    locationShort: string;
+    period: string;
+    eduDetailsLabel: string;
+    eduDetailsPlaceholder: string;
+    extrasTitle: string;
+    extrasDesc: string;
+    languagesLabel: string;
+    languagesPlaceholder: string;
+    certsHeading: string;
+    addCert: string;
+    certItem: string;
+    deleteCert: string;
+    certName: string;
+    certDetail: string;
+  };
+  htmlEditor: {
+    blocksLabel: string;
+    regenerateFromForm: string;
+    regenerateTitle: string;
+    copied: string;
+    copyHtml: string;
+    statusLeft: string;
+    lines: string;
+    chars: string;
+  };
+  preview: {
+    onePage: string;
+    pages: (n: number) => string;
+    zoomOut: string;
+    zoomIn: string;
+    fit: string;
+    fitTitle: string;
+    iframeTitle: string;
+    pageBreak: (from: number, to: number) => string;
+  };
+  ats: {
+    categories: Record<AtsCheckCategory, string>;
+    plaintextTitle: string;
+    plaintextDesc: string;
+    words: string;
+    chars: string;
+    copied: string;
+    copyText: string;
+    emptyPlaintext: string;
+    heroDesc: string;
+    errors: string;
+    warnings: string;
+    passed: string;
+    recommendation: string;
+    keywordsTitle: (found: number, total: number) => string;
+    missingPrefix: string;
+  };
+  printModal: {
+    title: string;
+    close: string;
+    introBefore: string;
+    introStrong: string;
+    introAfter: string;
+    step1Before: string;
+    step1Strong1: string;
+    step1Mid: string;
+    step1Strong2: string;
+    step1After: string;
+    step2Before: string;
+    step2Mid: string;
+    step2Strong2: string;
+    step3Before: string;
+    step3Strong1: string;
+    step3Mid1: string;
+    step3Strong2: string;
+    step3Mid2: string;
+    step3Strong3: string;
+    step3After: string;
+    dontShowAgain: string;
+    cancel: string;
+    confirm: string;
+  };
+  toasts: {
+    syncedFromForm: string;
+    templateApplied: (name: string) => string;
+    presetLoaded: (label: string) => string;
+    htmlDownloaded: string;
+    htmlImported: (filename: string) => string;
+    languageChanged: string;
+  };
+}
+
+export const TRANSLATIONS: Record<Language, AppStrings> = {
+  es: {
+    brandSub: 'Editor ATS de Aviación',
+    topbar: {
+      template: 'Plantilla',
+      sample: 'Ejemplo',
+      loadSamplePlaceholder: 'Cargar perfil piloto...',
+      chooseProfile: 'Elegir perfil...',
+      pageFormatAria: 'Formato de página',
+      languageAria: 'Idioma de la aplicación y plantillas',
+      atsTooltip: 'Abrir diagnóstico completo de compatibilidad ATS',
+      import: 'Importar',
+      importTitle: 'Importar un archivo .html propio para validar ATS y generar PDF',
+      downloadHtmlTitle: 'Descargar el código HTML limpio',
+      options: 'Opciones',
+      exportPdfDesktop: 'Exportar PDF (ATS)',
+      exportPdfMobile: 'PDF',
+      exportPdfTitle: 'Exportar PDF vectorial 100% seleccionable y compatible con ATS',
+      mobileTemplateLabel: 'Plantilla ATS',
+      mobilePresetLabel: 'Cargar perfil ejemplo',
+      mobileLanguageLabel: 'Idioma',
+    },
+    tabs: {
+      preview: 'Vista Previa',
+      previewFull: 'Vista Previa PDF',
+      form: 'Formulario',
+      formFull: 'Formulario Piloto',
+      html: 'HTML',
+      htmlFull: 'Editor HTML',
+      ats: 'ATS',
+      atsFull: 'Validador ATS',
+      plaintext: 'Texto ATS',
+      plaintextFull: 'Así lo lee un ATS',
+      synced: 'Sincronizado',
+      customHtml: 'HTML personalizado',
+    },
+    form: {
+      customHtmlNotice:
+        'El HTML fue editado manualmente. Al editar el formulario aquí puedes re-generar el HTML sincronizado cuando quieras.',
+      syncHtmlBtn: 'Sincronizar HTML',
+      sections: {
+        personal: 'Contacto',
+        licenses: 'Licencias',
+        hours: 'Horas de Vuelo',
+        experience: 'Experiencia',
+        education: 'Formación',
+        extras: 'Certificaciones',
+      },
+      personalTitle: 'Datos Personales y Perfil de Piloto',
+      personalDesc:
+        'Información de cabecera en texto plano limpio (sin iconos ni gráficos) para máxima extracción ATS.',
+      fullName: 'Nombre completo',
+      rankTitle: 'Titular / Rango / Flota',
+      location: 'Ubicación / Base (OACI)',
+      phone: 'Teléfono (con prefijo)',
+      email: 'Correo electrónico',
+      linkedin: 'LinkedIn / Web (opcional)',
+      nationality: 'Nacionalidad / Pasaporte',
+      availability: 'Disponibilidad / Preaviso',
+      rightToWork: 'Derecho a trabajo (Right to Work)',
+      summary: 'Perfil Profesional (Resumen ejecutivo)',
+      summaryPlaceholder:
+        'Resumen conciso de horas totales, flota, normativa (EASA Part-CAT / FAA Part 121) y seguridad operacional...',
+      licensesTitle: 'Licencias, Habilitaciones y Certificado Médico',
+      licensesDesc:
+        'Los filtros ATS de aerolíneas buscan primero tu licencia (ATPL/CPL), autoridad (EASA/FAA), certificado médico Clase 1 y nivel de inglés OACI.',
+      authority: 'Autoridad Aeronáutica',
+      licenseType: 'Tipo de Licencia',
+      licenseNumber: 'Número de Licencia (opcional)',
+      icaoEnglish: 'Competencia Lingüística OACI',
+      medicalClass: 'Certificado Médico',
+      endorsements: 'Habilitaciones / Endorsements',
+      typeRatingsHeading: 'Habilitaciones de Tipo (Type Ratings / Class Ratings)',
+      addRating: 'Añadir Rating',
+      ratingItem: 'Habilitación',
+      deleteRating: 'Eliminar habilitación',
+      aircraftClass: 'Aeronave / Clase',
+      privileges: 'Privilegios',
+      validity: 'Validez (LPC/OPC)',
+      statusDetail: 'Detalle de estado',
+      hoursTitle: 'Resumen de Horas de Vuelo',
+      hoursDesc:
+        'Deja en blanco o en 0 los campos que no apliquen; la plantilla ocultará automáticamente las columnas vacías en la tabla ATS.',
+      simulator: 'Simulador (FFS/FNPT)',
+      breakdownHeading: 'Desglose por Tipo de Aeronave',
+      addFleet: 'Añadir Flota',
+      aircraftItem: 'Aeronave',
+      deleteAircraft: 'Eliminar aeronave',
+      aircraftModel: 'Modelo de aeronave',
+      hoursLabel: 'Horas',
+      roleLabel: 'Rol (PIC / SFO / FO / Dual)',
+      experienceTitle: 'Experiencia de Vuelo y Operaciones',
+      experienceDesc:
+        'Orden cronológico inverso con logros concretos (flota, operaciones, LVO/PBN, line checks).',
+      addRole: 'Añadir puesto',
+      experienceItem: 'Experiencia',
+      deleteExperience: 'Eliminar experiencia',
+      roleRank: 'Puesto / Rango',
+      operator: 'Aerolínea / Operador',
+      fleetAircraft: 'Flota / Aeronave',
+      baseLocation: 'Base / Ubicación',
+      startDate: 'Inicio',
+      endDate: 'Fin',
+      highlightsLabel: 'Logros y responsabilidades (viñetas ATS)',
+      addBullet: 'Añadir viñeta',
+      bulletPlaceholder:
+        'Describe responsabilidades operacionales, procedimientos o logros medibles...',
+      deleteBullet: 'Eliminar viñeta',
+      educationTitle: 'Formación Aeronáutica (ATO) y Académica',
+      educationDesc:
+        'Incluye tu escuela ATO, media teórica ATPL, APS MCC / JOC y estudios universitarios.',
+      addEducation: 'Añadir formación',
+      educationItem: 'Formación',
+      deleteEducation: 'Eliminar formación',
+      programDegree: 'Programa / Titulación',
+      atoUniversity: 'ATO / Universidad',
+      locationShort: 'Ubicación',
+      period: 'Periodo',
+      eduDetailsLabel: 'Resultados / Detalles (media ATPL, primer intento, etc.)',
+      eduDetailsPlaceholder: 'Media teórica ATPL: 95.4% (14 asignaturas a la primera).',
+      extrasTitle: 'Certificaciones Aeronáuticas e Idiomas',
+      extrasDesc:
+        'Cursos recurrentes (CRM, SEPT, Dangerous Goods, Security, UPRT) e idiomas adicionales.',
+      languagesLabel: 'Idiomas (con nivel OACI / MCER)',
+      languagesPlaceholder: 'Español (Nativo) · Inglés (OACI Nivel 6) · Francés (B1)',
+      certsHeading: 'Cursos y Certificaciones Adicionales',
+      addCert: 'Añadir certificación',
+      certItem: 'Certificación',
+      deleteCert: 'Eliminar certificación',
+      certName: 'Nombre del curso / certificado',
+      certDetail: 'Detalle / Vigencia',
+    },
+    htmlEditor: {
+      blocksLabel: 'Bloques ATS:',
+      regenerateFromForm: 'Regenerar desde formulario',
+      regenerateTitle: 'Regenerar el HTML limpio usando los datos del formulario y la plantilla activa',
+      copied: 'Copiado',
+      copyHtml: 'Copiar HTML',
+      statusLeft: 'HTML5 + CSS (Preview aislado y exportación PDF vectorial)',
+      lines: 'líneas',
+      chars: 'caracteres',
+    },
+    preview: {
+      onePage: '1 pág.',
+      pages: (n) => `${n} págs.`,
+      zoomOut: 'Alejar',
+      zoomIn: 'Acercar',
+      fit: 'Ajustar',
+      fitTitle: 'Ajustar al ancho del panel',
+      iframeTitle: 'Vista previa del currículum aeronáutico',
+      pageBreak: (from, to) => `Salto aprox. Página ${from} → ${to}`,
+    },
+    ats: {
+      categories: {
+        structure: 'Estructura DOM y Orden de Lectura',
+        formatting: 'Tipografía y Formato Técnico',
+        aviation: 'Checklist de Reclutamiento Aeronáutico',
+      },
+      plaintextTitle: 'Simulación exacta de lectura ATS',
+      plaintextDesc:
+        'Así extrae el texto un parser automático en orden DOM estricto (sin estilos CSS, imágenes ni pseudo-elementos).',
+      words: 'palabras',
+      chars: 'car.',
+      copied: 'Copiado',
+      copyText: 'Copiar texto',
+      emptyPlaintext: '(El documento HTML no contiene texto extraíble todavía)',
+      heroDesc:
+        'Análisis en vivo del HTML actual: detecta tablas complejas, columnas conflictivas, imágenes/SVG, tipografías no estándar y cobertura de datos clave para pilotos.',
+      errors: 'errores',
+      warnings: 'avisos',
+      passed: 'aprobados',
+      recommendation: 'Recomendación:',
+      keywordsTitle: (found, total) => `Palabras Clave Aeronáuticas Detectadas (${found}/${total})`,
+      missingPrefix: 'Falta:',
+    },
+    printModal: {
+      title: 'Exportar PDF Vectorial 100% ATS',
+      close: 'Cerrar',
+      introBefore: 'La impresión nativa del navegador genera texto ',
+      introStrong: '100% vectorial y seleccionable',
+      introAfter:
+        ' (sin convertir tu CV en imagen), el formato más fiable para Workday, Taleo y portales de aerolíneas.',
+      step1Before: 'En ',
+      step1Strong1: 'Destino',
+      step1Mid: ', selecciona ',
+      step1Strong2: 'Guardar como PDF',
+      step1After: ' (Save as PDF).',
+      step2Before: 'Verifica que el tamaño de papel sea ',
+      step2Mid: ' y escala ',
+      step2Strong2: '100% / Predeterminado',
+      step3Before: 'En ',
+      step3Strong1: 'Más ajustes',
+      step3Mid1: ', desactiva ',
+      step3Strong2: 'Encabezados y pies de página',
+      step3Mid2: ' (para evitar la fecha o URL en los bordes) y activa ',
+      step3Strong3: 'Gráficos de fondo',
+      step3After: ' si deseas conservar el sombreado sutil de cabeceras.',
+      dontShowAgain: 'No mostrar esta guía de nuevo',
+      cancel: 'Cancelar',
+      confirm: 'Generar PDF ahora',
+    },
+    toasts: {
+      syncedFromForm: 'HTML sincronizado con los datos del formulario',
+      templateApplied: (name) => `Plantilla aplicada: ${name}`,
+      presetLoaded: (label) => `Perfil cargado: ${label}`,
+      htmlDownloaded: 'Archivo .html descargado',
+      htmlImported: (filename) => `HTML importado: ${filename}`,
+      languageChanged: 'Idioma cambiado a Español',
+    },
+  },
+  en: {
+    brandSub: 'Aviation ATS CV Studio',
+    topbar: {
+      template: 'Template',
+      sample: 'Sample',
+      loadSamplePlaceholder: 'Load pilot profile...',
+      chooseProfile: 'Choose profile...',
+      pageFormatAria: 'Page format',
+      languageAria: 'Application and template language',
+      atsTooltip: 'Open full ATS compatibility report',
+      import: 'Import',
+      importTitle: 'Import your own .html file to audit ATS score and export PDF',
+      downloadHtmlTitle: 'Download clean HTML file',
+      options: 'Options',
+      exportPdfDesktop: 'Export PDF (ATS)',
+      exportPdfMobile: 'PDF',
+      exportPdfTitle: 'Export 100% selectable vector ATS-safe PDF',
+      mobileTemplateLabel: 'ATS Template',
+      mobilePresetLabel: 'Load sample profile',
+      mobileLanguageLabel: 'Language',
+    },
+    tabs: {
+      preview: 'Preview',
+      previewFull: 'PDF Preview',
+      form: 'Form',
+      formFull: 'Pilot Form',
+      html: 'HTML',
+      htmlFull: 'HTML Editor',
+      ats: 'ATS',
+      atsFull: 'ATS Validator',
+      plaintext: 'ATS Text',
+      plaintextFull: 'ATS Plain Text',
+      synced: 'Synced',
+      customHtml: 'Custom HTML',
+    },
+    form: {
+      customHtmlNotice:
+        'HTML was edited manually. You can regenerate clean synced HTML from the form whenever you want.',
+      syncHtmlBtn: 'Sync HTML',
+      sections: {
+        personal: 'Contact',
+        licenses: 'Licenses',
+        hours: 'Flight Hours',
+        experience: 'Experience',
+        education: 'Training',
+        extras: 'Certifications',
+      },
+      personalTitle: 'Personal Details & Pilot Profile',
+      personalDesc:
+        'Clean plain-text header details (no icons or graphics) for maximum ATS parseability.',
+      fullName: 'Full Name',
+      rankTitle: 'Headline / Rank / Fleet',
+      location: 'Location / Home Base (ICAO)',
+      phone: 'Phone (with country code)',
+      email: 'Email address',
+      linkedin: 'LinkedIn / Website (optional)',
+      nationality: 'Nationality / Passport',
+      availability: 'Availability / Notice Period',
+      rightToWork: 'Right to Work',
+      summary: 'Professional Summary',
+      summaryPlaceholder:
+        'Concise summary of total flight hours, fleet experience, regulatory framework (EASA Part-CAT / FAA Part 121) and safety record...',
+      licensesTitle: 'Licenses, Ratings & Medical Certificate',
+      licensesDesc:
+        'Airline ATS filters look first for your license (ATPL/CPL/ATP), authority (EASA/FAA), Class 1 Medical and ICAO English level.',
+      authority: 'Aviation Authority',
+      licenseType: 'License / Certificate Type',
+      licenseNumber: 'License Number (optional)',
+      icaoEnglish: 'ICAO Language Proficiency',
+      medicalClass: 'Medical Certificate',
+      endorsements: 'Endorsements & Privileges',
+      typeRatingsHeading: 'Type Ratings / Class Ratings',
+      addRating: 'Add Rating',
+      ratingItem: 'Rating',
+      deleteRating: 'Remove rating',
+      aircraftClass: 'Aircraft / Class',
+      privileges: 'Privileges',
+      validity: 'Valid Until (LPC/OPC)',
+      statusDetail: 'Status detail',
+      hoursTitle: 'Flight Time Summary',
+      hoursDesc:
+        'Leave empty or 0 for fields that do not apply; the template automatically hides unused columns in the ATS table.',
+      simulator: 'Simulator (FFS/FNPT)',
+      breakdownHeading: 'Flight Hours by Aircraft Type',
+      addFleet: 'Add Aircraft',
+      aircraftItem: 'Aircraft',
+      deleteAircraft: 'Remove aircraft',
+      aircraftModel: 'Aircraft model',
+      hoursLabel: 'Hours',
+      roleLabel: 'Role (PIC / SFO / FO / Dual)',
+      experienceTitle: 'Airline & Flight Experience',
+      experienceDesc:
+        'Reverse chronological order with concrete operational achievements (fleet, LVO/PBN, line checks).',
+      addRole: 'Add Role',
+      experienceItem: 'Experience',
+      deleteExperience: 'Remove experience',
+      roleRank: 'Position / Rank',
+      operator: 'Airline / Operator',
+      fleetAircraft: 'Fleet / Aircraft',
+      baseLocation: 'Base / Location',
+      startDate: 'Start',
+      endDate: 'End',
+      highlightsLabel: 'Achievements & responsibilities (ATS bullets)',
+      addBullet: 'Add bullet',
+      bulletPlaceholder:
+        'Describe operational responsibilities, procedures, or measurable achievements...',
+      deleteBullet: 'Remove bullet',
+      educationTitle: 'Flight Training (ATO) & Education',
+      educationDesc:
+        'Include your ATO school, ATPL theory average, APS MCC / JOC, and university degree.',
+      addEducation: 'Add Training',
+      educationItem: 'Training',
+      deleteEducation: 'Remove training',
+      programDegree: 'Program / Degree',
+      atoUniversity: 'ATO / University',
+      locationShort: 'Location',
+      period: 'Period',
+      eduDetailsLabel: 'Results / Details (ATPL average, first-time pass, etc.)',
+      eduDetailsPlaceholder: 'ATPL theory average: 95.4% (14/14 first-time pass).',
+      extrasTitle: 'Aviation Certifications & Languages',
+      extrasDesc:
+        'Recurrent courses (CRM, SEPT, Dangerous Goods, Security, UPRT) and spoken languages.',
+      languagesLabel: 'Languages (ICAO / CEFR level)',
+      languagesPlaceholder: 'English (ICAO Level 6) · Spanish (Native) · French (B1)',
+      certsHeading: 'Additional Courses & Certifications',
+      addCert: 'Add Certification',
+      certItem: 'Certification',
+      deleteCert: 'Remove certification',
+      certName: 'Course / Certificate name',
+      certDetail: 'Detail / Validity',
+    },
+    htmlEditor: {
+      blocksLabel: 'ATS Blocks:',
+      regenerateFromForm: 'Regenerate from form',
+      regenerateTitle: 'Regenerate clean HTML using current form data and active template',
+      copied: 'Copied',
+      copyHtml: 'Copy HTML',
+      statusLeft: 'HTML5 + CSS (Isolated preview & vector PDF export)',
+      lines: 'lines',
+      chars: 'chars',
+    },
+    preview: {
+      onePage: '1 page',
+      pages: (n) => `${n} pages`,
+      zoomOut: 'Zoom out',
+      zoomIn: 'Zoom in',
+      fit: 'Fit',
+      fitTitle: 'Fit to panel width',
+      iframeTitle: 'Aviation resume live preview',
+      pageBreak: (from, to) => `Approx. Page Break ${from} → ${to}`,
+    },
+    ats: {
+      categories: {
+        structure: 'DOM Structure & Reading Order',
+        formatting: 'Typography & Technical Formatting',
+        aviation: 'Airline Recruiting Checklist',
+      },
+      plaintextTitle: 'Exact ATS Reading Simulation',
+      plaintextDesc:
+        'This is how an automated parser extracts text in strict DOM order (without CSS, images, or pseudo-elements).',
+      words: 'words',
+      chars: 'chars',
+      copied: 'Copied',
+      copyText: 'Copy text',
+      emptyPlaintext: '(The HTML document does not contain extractable text yet)',
+      heroDesc:
+        'Live analysis of your current HTML: checks complex tables, conflicting columns, images/SVGs, non-standard fonts, and essential pilot recruiting data.',
+      errors: 'errors',
+      warnings: 'warnings',
+      passed: 'passed',
+      recommendation: 'Recommendation:',
+      keywordsTitle: (found, total) => `Detected Aviation Keywords (${found}/${total})`,
+      missingPrefix: 'Missing:',
+    },
+    printModal: {
+      title: 'Export 100% ATS Vector PDF',
+      close: 'Close',
+      introBefore: 'Native browser printing produces ',
+      introStrong: '100% selectable vector text',
+      introAfter:
+        ' (never rasterizing your CV as an image), the most reliable format for Workday, Taleo, and airline portals.',
+      step1Before: 'Under ',
+      step1Strong1: 'Destination',
+      step1Mid: ', choose ',
+      step1Strong2: 'Save as PDF',
+      step1After: '.',
+      step2Before: 'Verify paper size is ',
+      step2Mid: ' and scale is ',
+      step2Strong2: '100% / Default',
+      step3Before: 'Under ',
+      step3Strong1: 'More settings',
+      step3Mid1: ', disable ',
+      step3Strong2: 'Headers and footers',
+      step3Mid2: ' (to avoid dates or URLs on page edges) and enable ',
+      step3Strong3: 'Background graphics',
+      step3After: ' to preserve subtle table header shading.',
+      dontShowAgain: 'Do not show this guide again',
+      cancel: 'Cancel',
+      confirm: 'Generate PDF now',
+    },
+    toasts: {
+      syncedFromForm: 'HTML synced with form data',
+      templateApplied: (name) => `Template applied: ${name}`,
+      presetLoaded: (label) => `Profile loaded: ${label}`,
+      htmlDownloaded: '.html file downloaded',
+      htmlImported: (filename) => `HTML imported: ${filename}`,
+      languageChanged: 'Language switched to English',
+    },
+  },
+};

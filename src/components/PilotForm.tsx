@@ -10,37 +10,41 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import type { PilotCVData } from '../types/pilot';
+import { TRANSLATIONS } from '../i18n/translations';
+import type { Language, PilotCVData } from '../types/pilot';
 
 type FormSection = 'personal' | 'licenses' | 'hours' | 'experience' | 'education' | 'extras';
 
 interface PilotFormProps {
+  lang: Language;
   data: PilotCVData;
   onChange: (next: PilotCVData) => void;
   isCustomHtml: boolean;
   onResyncHtmlFromForm: () => void;
 }
 
-const SECTIONS: Array<{ id: FormSection; label: string; icon: React.ReactNode }> = [
-  { id: 'personal', label: 'Contacto', icon: <User size={13} /> },
-  { id: 'licenses', label: 'Licencias', icon: <ShieldCheck size={13} /> },
-  { id: 'hours', label: 'Horas de Vuelo', icon: <Clock size={13} /> },
-  { id: 'experience', label: 'Experiencia', icon: <Briefcase size={13} /> },
-  { id: 'education', label: 'Formación', icon: <GraduationCap size={13} /> },
-  { id: 'extras', label: 'Certificaciones', icon: <Award size={13} /> },
-];
-
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export const PilotForm: React.FC<PilotFormProps> = ({
+  lang,
   data,
   onChange,
   isCustomHtml,
   onResyncHtmlFromForm,
 }) => {
   const [activeSection, setActiveSection] = useState<FormSection>('personal');
+  const f = TRANSLATIONS[lang].form;
+
+  const sections: Array<{ id: FormSection; label: string; icon: React.ReactNode }> = [
+    { id: 'personal', label: f.sections.personal, icon: <User size={13} /> },
+    { id: 'licenses', label: f.sections.licenses, icon: <ShieldCheck size={13} /> },
+    { id: 'hours', label: f.sections.hours, icon: <Clock size={13} /> },
+    { id: 'experience', label: f.sections.experience, icon: <Briefcase size={13} /> },
+    { id: 'education', label: f.sections.education, icon: <GraduationCap size={13} /> },
+    { id: 'extras', label: f.sections.extras, icon: <Award size={13} /> },
+  ];
 
   const updatePersonal = (field: keyof PilotCVData['personal'], value: string) => {
     onChange({
@@ -73,10 +77,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
     <div className="form-container">
       {isCustomHtml && (
         <div className="custom-html-notice">
-          <span>
-            El HTML fue editado manualmente. Al editar el formulario aquí puedes re-generar el HTML
-            sincronizado cuando quieras.
-          </span>
+          <span>{f.customHtmlNotice}</span>
           <button
             id="resync-from-form-banner-btn"
             type="button"
@@ -84,13 +85,13 @@ export const PilotForm: React.FC<PilotFormProps> = ({
             onClick={onResyncHtmlFromForm}
           >
             <RefreshCw size={12} />
-            <span>Sincronizar HTML</span>
+            <span>{f.syncHtmlBtn}</span>
           </button>
         </div>
       )}
 
-      <nav className="form-section-nav" aria-label="Secciones del CV aeronáutico">
-        {SECTIONS.map((sec) => (
+      <nav className="form-section-nav" aria-label={f.personalTitle}>
+        {sections.map((sec) => (
           <button
             key={sec.id}
             id={`form-sec-${sec.id}`}
@@ -107,15 +108,12 @@ export const PilotForm: React.FC<PilotFormProps> = ({
       <div className="form-scroll">
         {activeSection === 'personal' && (
           <div>
-            <h2 className="form-section-title">Datos Personales y Perfil de Piloto</h2>
-            <p className="form-section-desc">
-              Información de cabecera en texto plano limpio (sin iconos ni gráficos) para máxima
-              extracción ATS.
-            </p>
+            <h2 className="form-section-title">{f.personalTitle}</h2>
+            <p className="form-section-desc">{f.personalDesc}</p>
 
             <div className="field-grid">
               <div className="field field-full">
-                <label htmlFor="f-fullName">Nombre completo</label>
+                <label htmlFor="f-fullName">{f.fullName}</label>
                 <input
                   id="f-fullName"
                   className="input"
@@ -126,7 +124,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               </div>
 
               <div className="field field-full">
-                <label htmlFor="f-rankTitle">Titular / Rango / Flota</label>
+                <label htmlFor="f-rankTitle">{f.rankTitle}</label>
                 <input
                   id="f-rankTitle"
                   className="input"
@@ -137,18 +135,18 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               </div>
 
               <div className="field">
-                <label htmlFor="f-location">Ubicación / Base (OACI)</label>
+                <label htmlFor="f-location">{f.location}</label>
                 <input
                   id="f-location"
                   className="input"
                   value={data.personal.location}
                   onChange={(e) => updatePersonal('location', e.target.value)}
-                  placeholder="Madrid, España (LEMD)"
+                  placeholder="Madrid (LEMD)"
                 />
               </div>
 
               <div className="field">
-                <label htmlFor="f-phone">Teléfono (con prefijo)</label>
+                <label htmlFor="f-phone">{f.phone}</label>
                 <input
                   id="f-phone"
                   className="input"
@@ -159,70 +157,67 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               </div>
 
               <div className="field">
-                <label htmlFor="f-email">Correo electrónico</label>
+                <label htmlFor="f-email">{f.email}</label>
                 <input
                   id="f-email"
                   type="email"
                   className="input"
                   value={data.personal.email}
                   onChange={(e) => updatePersonal('email', e.target.value)}
-                  placeholder="piloto@ejemplo.com"
+                  placeholder="pilot@example.com"
                 />
               </div>
 
               <div className="field">
-                <label htmlFor="f-linkedin">LinkedIn / Web (opcional)</label>
+                <label htmlFor="f-linkedin">{f.linkedin}</label>
                 <input
                   id="f-linkedin"
                   className="input"
                   value={data.personal.linkedin}
                   onChange={(e) => updatePersonal('linkedin', e.target.value)}
-                  placeholder="linkedin.com/in/usuario"
+                  placeholder="linkedin.com/in/pilot"
                 />
               </div>
 
               <div className="field">
-                <label htmlFor="f-nationality">Nacionalidad / Pasaporte</label>
+                <label htmlFor="f-nationality">{f.nationality}</label>
                 <input
                   id="f-nationality"
                   className="input"
                   value={data.personal.nationality}
                   onChange={(e) => updatePersonal('nationality', e.target.value)}
-                  placeholder="Española (Pasaporte UE)"
                 />
               </div>
 
               <div className="field">
-                <label htmlFor="f-availability">Disponibilidad / Preaviso</label>
+                <label htmlFor="f-availability">{f.availability}</label>
                 <input
                   id="f-availability"
                   className="input"
                   value={data.personal.availability}
                   onChange={(e) => updatePersonal('availability', e.target.value)}
-                  placeholder="Disponibilidad inmediata / 30 días"
                 />
               </div>
 
               <div className="field field-full">
-                <label htmlFor="f-rightToWork">Derecho a trabajo (Right to Work)</label>
+                <label htmlFor="f-rightToWork">{f.rightToWork}</label>
                 <input
                   id="f-rightToWork"
                   className="input"
                   value={data.personal.rightToWork}
                   onChange={(e) => updatePersonal('rightToWork', e.target.value)}
-                  placeholder="Derecho irrestricto a vivir y trabajar en la UE"
                 />
               </div>
 
               <div className="field field-full">
-                <label htmlFor="f-summary">Perfil Profesional (Resumen ejecutivo)</label>
+                <label htmlFor="f-summary">{f.summary}</label>
                 <textarea
                   id="f-summary"
                   className="textarea"
                   rows={4}
                   value={data.summary}
                   onChange={(e) => onChange({ ...data, summary: e.target.value })}
-                  placeholder="Resumen conciso de horas totales, flota, normativa (EASA Part-CAT / FAA Part 121) y seguridad operacional..."
+                  placeholder={f.summaryPlaceholder}
                 />
               </div>
             </div>
@@ -231,26 +226,23 @@ export const PilotForm: React.FC<PilotFormProps> = ({
 
         {activeSection === 'licenses' && (
           <div>
-            <h2 className="form-section-title">Licencias, Habilitaciones y Certificado Médico</h2>
-            <p className="form-section-desc">
-              Los filtros ATS de aerolíneas buscan primero tu licencia (ATPL/CPL), autoridad
-              (EASA/FAA), certificado médico Clase 1 y nivel de inglés OACI.
-            </p>
+            <h2 className="form-section-title">{f.licensesTitle}</h2>
+            <p className="form-section-desc">{f.licensesDesc}</p>
 
             <div className="field-grid">
               <div className="field">
-                <label htmlFor="f-authority">Autoridad Aeronáutica</label>
+                <label htmlFor="f-authority">{f.authority}</label>
                 <input
                   id="f-authority"
                   className="input"
                   value={data.licenses.authority}
                   onChange={(e) => updateLicenses('authority', e.target.value)}
-                  placeholder="EASA (AESA España) / FAA / UK CAA"
+                  placeholder="EASA / FAA / UK CAA"
                 />
               </div>
 
               <div className="field">
-                <label htmlFor="f-licenseType">Tipo de Licencia</label>
+                <label htmlFor="f-licenseType">{f.licenseType}</label>
                 <input
                   id="f-licenseType"
                   className="input"
@@ -261,7 +253,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               </div>
 
               <div className="field">
-                <label htmlFor="f-licenseNumber">Número de Licencia (opcional)</label>
+                <label htmlFor="f-licenseNumber">{f.licenseNumber}</label>
                 <input
                   id="f-licenseNumber"
                   className="input mono"
@@ -272,29 +264,28 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               </div>
 
               <div className="field">
-                <label htmlFor="f-icaoEnglish">Competencia Lingüística OACI</label>
+                <label htmlFor="f-icaoEnglish">{f.icaoEnglish}</label>
                 <input
                   id="f-icaoEnglish"
                   className="input"
                   value={data.licenses.icaoEnglish}
                   onChange={(e) => updateLicenses('icaoEnglish', e.target.value)}
-                  placeholder="OACI / ICAO Nivel 6 (Experto)"
+                  placeholder="ICAO Level 6"
                 />
               </div>
 
               <div className="field field-full">
-                <label htmlFor="f-medicalClass">Certificado Médico</label>
+                <label htmlFor="f-medicalClass">{f.medicalClass}</label>
                 <input
                   id="f-medicalClass"
                   className="input"
                   value={data.licenses.medicalClass}
                   onChange={(e) => updateLicenses('medicalClass', e.target.value)}
-                  placeholder="Certificado Médico EASA Clase 1 — Vigente hasta 11/2027"
                 />
               </div>
 
               <div className="field field-full">
-                <label htmlFor="f-endorsements">Habilitaciones / Endorsements</label>
+                <label htmlFor="f-endorsements">{f.endorsements}</label>
                 <input
                   id="f-endorsements"
                   className="input"
@@ -306,7 +297,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
             </div>
 
             <div className="sub-block-header">
-              <h3>Habilitaciones de Tipo (Type Ratings / Class Ratings)</h3>
+              <h3>{f.typeRatingsHeading}</h3>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -321,7 +312,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                           id: makeId('tr'),
                           aircraft: '',
                           role: 'MPA / IR',
-                          status: 'Vigente',
+                          status: lang === 'en' ? 'Current' : 'Vigente',
                           validUntil: '',
                         },
                       ],
@@ -330,7 +321,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 }
               >
                 <Plus size={13} />
-                <span>Añadir Rating</span>
+                <span>{f.addRating}</span>
               </button>
             </div>
 
@@ -338,11 +329,13 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               {data.licenses.typeRatings.map((tr, index) => (
                 <div key={tr.id} className="repeat-card">
                   <div className="repeat-card-head">
-                    <span className="repeat-card-title">Habilitación #{index + 1}</span>
+                    <span className="repeat-card-title">
+                      {f.ratingItem} #{index + 1}
+                    </span>
                     <button
                       type="button"
                       className="btn-danger-ghost"
-                      title="Eliminar habilitación"
+                      title={f.deleteRating}
                       onClick={() =>
                         onChange({
                           ...data,
@@ -358,7 +351,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                   </div>
                   <div className="field-grid">
                     <div className="field field-full">
-                      <label>Aeronave / Clase</label>
+                      <label>{f.aircraftClass}</label>
                       <input
                         className="input"
                         value={tr.aircraft}
@@ -377,7 +370,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Privilegios</label>
+                      <label>{f.privileges}</label>
                       <input
                         className="input"
                         value={tr.role}
@@ -396,7 +389,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Estado y Validez (LPC/OPC)</label>
+                      <label>{f.validity}</label>
                       <input
                         className="input"
                         value={tr.validUntil}
@@ -415,11 +408,10 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field field-full">
-                      <label>Detalle de estado</label>
+                      <label>{f.statusDetail}</label>
                       <input
                         className="input"
                         value={tr.status}
-                        placeholder="Vigente (LPC/OPC al día)"
                         onChange={(e) =>
                           onChange({
                             ...data,
@@ -442,11 +434,8 @@ export const PilotForm: React.FC<PilotFormProps> = ({
 
         {activeSection === 'hours' && (
           <div>
-            <h2 className="form-section-title">Resumen de Horas de Vuelo</h2>
-            <p className="form-section-desc">
-              Deja en blanco o en 0 los campos que no apliquen; la plantilla ocultará automáticamente
-              las columnas vacías en la tabla ATS.
-            </p>
+            <h2 className="form-section-title">{f.hoursTitle}</h2>
+            <p className="form-section-desc">{f.hoursDesc}</p>
 
             <div className="field-grid-3">
               <div className="field">
@@ -540,7 +529,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 />
               </div>
               <div className="field">
-                <label htmlFor="fh-sim">Simulador (FFS/FNPT)</label>
+                <label htmlFor="fh-sim">{f.simulator}</label>
                 <input
                   id="fh-sim"
                   className="input mono"
@@ -552,7 +541,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
             </div>
 
             <div className="sub-block-header">
-              <h3>Desglose por Tipo de Aeronave</h3>
+              <h3>{f.breakdownHeading}</h3>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -570,7 +559,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 }
               >
                 <Plus size={13} />
-                <span>Añadir Flota</span>
+                <span>{f.addFleet}</span>
               </button>
             </div>
 
@@ -578,11 +567,13 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               {data.flightHours.breakdown.map((row, idx) => (
                 <div key={row.id} className="repeat-card">
                   <div className="repeat-card-head">
-                    <span className="repeat-card-title">Aeronave #{idx + 1}</span>
+                    <span className="repeat-card-title">
+                      {f.aircraftItem} #{idx + 1}
+                    </span>
                     <button
                       type="button"
                       className="btn-danger-ghost"
-                      title="Eliminar aeronave"
+                      title={f.deleteAircraft}
                       onClick={() =>
                         onChange({
                           ...data,
@@ -598,7 +589,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                   </div>
                   <div className="field-grid-3">
                     <div className="field" style={{ gridColumn: 'span 2' }}>
-                      <label>Modelo de aeronave</label>
+                      <label>{f.aircraftModel}</label>
                       <input
                         className="input"
                         value={row.aircraft}
@@ -617,7 +608,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Horas</label>
+                      <label>{f.hoursLabel}</label>
                       <input
                         className="input mono"
                         value={row.hours}
@@ -636,7 +627,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field field-full">
-                      <label>Rol (PIC / SFO / FO / Dual)</label>
+                      <label>{f.roleLabel}</label>
                       <input
                         className="input"
                         value={row.role}
@@ -665,10 +656,9 @@ export const PilotForm: React.FC<PilotFormProps> = ({
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div>
-                <h2 className="form-section-title">Experiencia de Vuelo y Operaciones</h2>
+                <h2 className="form-section-title">{f.experienceTitle}</h2>
                 <p className="form-section-desc" style={{ marginBottom: 0 }}>
-                  Orden cronológico inverso con logros concretos (flota, operaciones, LVO/PBN,
-                  line checks).
+                  {f.experienceDesc}
                 </p>
               </div>
               <button
@@ -694,7 +684,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 }
               >
                 <Plus size={13} />
-                <span>Añadir puesto</span>
+                <span>{f.addRole}</span>
               </button>
             </div>
 
@@ -703,12 +693,12 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 <div key={exp.id} className="repeat-card">
                   <div className="repeat-card-head">
                     <span className="repeat-card-title">
-                      Experiencia #{idx + 1} {exp.operator ? `· ${exp.operator}` : ''}
+                      {f.experienceItem} #{idx + 1} {exp.operator ? `· ${exp.operator}` : ''}
                     </span>
                     <button
                       type="button"
                       className="btn-danger-ghost"
-                      title="Eliminar experiencia"
+                      title={f.deleteExperience}
                       onClick={() =>
                         onChange({
                           ...data,
@@ -722,7 +712,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
 
                   <div className="field-grid">
                     <div className="field field-full">
-                      <label>Puesto / Rango</label>
+                      <label>{f.roleRank}</label>
                       <input
                         className="input"
                         value={exp.role}
@@ -738,11 +728,10 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Aerolínea / Operador</label>
+                      <label>{f.operator}</label>
                       <input
                         className="input"
                         value={exp.operator}
-                        placeholder="Iberia Express / Operador Part-CAT"
                         onChange={(e) =>
                           onChange({
                             ...data,
@@ -754,7 +743,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Flota / Aeronave</label>
+                      <label>{f.fleetAircraft}</label>
                       <input
                         className="input"
                         value={exp.aircraft}
@@ -770,7 +759,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Base / Ubicación</label>
+                      <label>{f.baseLocation}</label>
                       <input
                         className="input"
                         value={exp.location}
@@ -787,7 +776,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                     </div>
                     <div className="field" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
                       <div className="field">
-                        <label>Inicio</label>
+                        <label>{f.startDate}</label>
                         <input
                           className="input"
                           value={exp.startDate}
@@ -803,11 +792,11 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                         />
                       </div>
                       <div className="field">
-                        <label>Fin</label>
+                        <label>{f.endDate}</label>
                         <input
                           className="input"
                           value={exp.endDate}
-                          placeholder="Actualidad"
+                          placeholder={lang === 'en' ? 'Present' : 'Actualidad'}
                           onChange={(e) =>
                             onChange({
                               ...data,
@@ -824,7 +813,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                   <div style={{ marginTop: '10px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                       <label style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--ink-secondary)' }}>
-                        Logros y responsabilidades (viñetas ATS)
+                        {f.highlightsLabel}
                       </label>
                       <button
                         type="button"
@@ -840,7 +829,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                           })
                         }
                       >
-                        <Plus size={12} /> Añadir viñeta
+                        <Plus size={12} /> {f.addBullet}
                       </button>
                     </div>
                     {exp.highlights.map((bullet, bIdx) => (
@@ -848,7 +837,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                         <textarea
                           className="textarea"
                           value={bullet}
-                          placeholder="Describe responsabilidades operacionales, procedimientos o logros medibles..."
+                          placeholder={f.bulletPlaceholder}
                           onChange={(e) =>
                             onChange({
                               ...data,
@@ -868,7 +857,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                         <button
                           type="button"
                           className="btn-danger-ghost"
-                          title="Eliminar viñeta"
+                          title={f.deleteBullet}
                           onClick={() =>
                             onChange({
                               ...data,
@@ -898,9 +887,9 @@ export const PilotForm: React.FC<PilotFormProps> = ({
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div>
-                <h2 className="form-section-title">Formación Aeronáutica (ATO) y Académica</h2>
+                <h2 className="form-section-title">{f.educationTitle}</h2>
                 <p className="form-section-desc" style={{ marginBottom: 0 }}>
-                  Incluye tu escuela ATO, media teórica ATPL, APS MCC / JOC y estudios universitarios.
+                  {f.educationDesc}
                 </p>
               </div>
               <button
@@ -924,7 +913,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 }
               >
                 <Plus size={13} />
-                <span>Añadir formación</span>
+                <span>{f.addEducation}</span>
               </button>
             </div>
 
@@ -932,11 +921,13 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               {data.education.map((edu, idx) => (
                 <div key={edu.id} className="repeat-card">
                   <div className="repeat-card-head">
-                    <span className="repeat-card-title">Formación #{idx + 1}</span>
+                    <span className="repeat-card-title">
+                      {f.educationItem} #{idx + 1}
+                    </span>
                     <button
                       type="button"
                       className="btn-danger-ghost"
-                      title="Eliminar formación"
+                      title={f.deleteEducation}
                       onClick={() =>
                         onChange({
                           ...data,
@@ -950,11 +941,10 @@ export const PilotForm: React.FC<PilotFormProps> = ({
 
                   <div className="field-grid">
                     <div className="field field-full">
-                      <label>Programa / Titulación</label>
+                      <label>{f.programDegree}</label>
                       <input
                         className="input"
                         value={edu.program}
-                        placeholder="Curso Integrado ATPL(A) + APS MCC"
                         onChange={(e) =>
                           onChange({
                             ...data,
@@ -966,11 +956,10 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>ATO / Universidad</label>
+                      <label>{f.atoUniversity}</label>
                       <input
                         className="input"
                         value={edu.institution}
-                        placeholder="FTEJerez — EASA ATO"
                         onChange={(e) =>
                           onChange({
                             ...data,
@@ -982,11 +971,10 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Ubicación</label>
+                      <label>{f.locationShort}</label>
                       <input
                         className="input"
                         value={edu.location}
-                        placeholder="Jerez, España"
                         onChange={(e) =>
                           onChange({
                             ...data,
@@ -998,7 +986,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field field-full">
-                      <label>Periodo</label>
+                      <label>{f.period}</label>
                       <input
                         className="input"
                         value={edu.period}
@@ -1014,12 +1002,12 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field field-full">
-                      <label>Resultados / Detalles (media ATPL, primer intento, etc.)</label>
+                      <label>{f.eduDetailsLabel}</label>
                       <textarea
                         className="textarea"
                         rows={2}
                         value={edu.details}
-                        placeholder="Media teórica ATPL: 95.4% (14 asignaturas a la primera)."
+                        placeholder={f.eduDetailsPlaceholder}
                         onChange={(e) =>
                           onChange({
                             ...data,
@@ -1039,24 +1027,22 @@ export const PilotForm: React.FC<PilotFormProps> = ({
 
         {activeSection === 'extras' && (
           <div>
-            <h2 className="form-section-title">Certificaciones Aeronáuticas e Idiomas</h2>
-            <p className="form-section-desc">
-              Cursos recurrentes (CRM, SEPT, Dangerous Goods, Security, UPRT) e idiomas adicionales.
-            </p>
+            <h2 className="form-section-title">{f.extrasTitle}</h2>
+            <p className="form-section-desc">{f.extrasDesc}</p>
 
             <div className="field" style={{ marginBottom: '14px' }}>
-              <label htmlFor="f-languages">Idiomas (con nivel OACI / MCER)</label>
+              <label htmlFor="f-languages">{f.languagesLabel}</label>
               <input
                 id="f-languages"
                 className="input"
                 value={data.languages}
                 onChange={(e) => onChange({ ...data, languages: e.target.value })}
-                placeholder="Español (Nativo) · Inglés (OACI Nivel 6) · Francés (B1)"
+                placeholder={f.languagesPlaceholder}
               />
             </div>
 
             <div className="sub-block-header">
-              <h3>Cursos y Certificaciones Adicionales</h3>
+              <h3>{f.certsHeading}</h3>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -1071,7 +1057,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                 }
               >
                 <Plus size={13} />
-                <span>Añadir certificación</span>
+                <span>{f.addCert}</span>
               </button>
             </div>
 
@@ -1079,11 +1065,13 @@ export const PilotForm: React.FC<PilotFormProps> = ({
               {data.certifications.map((cert, idx) => (
                 <div key={cert.id} className="repeat-card">
                   <div className="repeat-card-head">
-                    <span className="repeat-card-title">Certificación #{idx + 1}</span>
+                    <span className="repeat-card-title">
+                      {f.certItem} #{idx + 1}
+                    </span>
                     <button
                       type="button"
                       className="btn-danger-ghost"
-                      title="Eliminar certificación"
+                      title={f.deleteCert}
                       onClick={() =>
                         onChange({
                           ...data,
@@ -1096,7 +1084,7 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                   </div>
                   <div className="field-grid">
                     <div className="field">
-                      <label>Nombre del curso / certificado</label>
+                      <label>{f.certName}</label>
                       <input
                         className="input"
                         value={cert.name}
@@ -1112,11 +1100,10 @@ export const PilotForm: React.FC<PilotFormProps> = ({
                       />
                     </div>
                     <div className="field">
-                      <label>Detalle / Vigencia</label>
+                      <label>{f.certDetail}</label>
                       <input
                         className="input"
                         value={cert.detail}
-                        placeholder="Recurrente anual vigente"
                         onChange={(e) =>
                           onChange({
                             ...data,

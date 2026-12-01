@@ -6,21 +6,18 @@ import {
   Copy,
   XCircle,
 } from 'lucide-react';
-import type { AtsCheckCategory, AtsReport } from '../types/pilot';
+import { TRANSLATIONS } from '../i18n/translations';
+import type { AtsCheckCategory, AtsReport, Language } from '../types/pilot';
 
 interface AtsInspectorPaneProps {
+  lang: Language;
   report: AtsReport;
   mode: 'ats' | 'plaintext';
 }
 
-const CATEGORY_LABELS: Record<AtsCheckCategory, string> = {
-  structure: 'Estructura DOM y Orden de Lectura',
-  formatting: 'Tipografía y Formato Técnico',
-  aviation: 'Checklist de Reclutamiento Aeronáutico',
-};
-
-export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode }) => {
+export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ lang, report, mode }) => {
   const [copied, setCopied] = useState(false);
+  const t = TRANSLATIONS[lang].ats;
 
   const handleCopyPlainText = async () => {
     try {
@@ -37,12 +34,11 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
       <div className="plaintext-wrap">
         <div className="plaintext-info">
           <div>
-            <strong>Simulación exacta de lectura ATS</strong> — Así extrae el texto un parser automático
-            en orden DOM estricto (sin estilos CSS, imágenes ni pseudo-elementos).
+            <strong>{t.plaintextTitle}</strong> — {t.plaintextDesc}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)' }}>
-              {report.wordCount} palabras · {report.charCount} car.
+              {report.wordCount} {t.words} · {report.charCount} {t.chars}
             </span>
             <button
               id="copy-plaintext-btn"
@@ -51,13 +47,13 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
               onClick={handleCopyPlainText}
             >
               {copied ? <Check size={13} /> : <Copy size={13} />}
-              <span>{copied ? 'Copiado' : 'Copiar texto'}</span>
+              <span>{copied ? t.copied : t.copyText}</span>
             </button>
           </div>
         </div>
 
         <pre className="plaintext-output" id="ats-plaintext-output">
-          {report.extractedText || '(El documento HTML no contiene texto extraíble todavía)'}
+          {report.extractedText || t.emptyPlaintext}
         </pre>
       </div>
     );
@@ -79,7 +75,7 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
   return (
     <div className="inspector-scroll">
       <div className="ats-hero">
-        <div className="score-ring" aria-label={`Puntuación ATS ${report.score} de 100`}>
+        <div className="score-ring" aria-label={`ATS ${report.score}/100`}>
           <svg width="78" height="78" viewBox="0 0 78 78">
             <circle
               cx="39"
@@ -112,25 +108,22 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
 
         <div className="ats-hero-info">
           <h2>{report.gradeLabel}</h2>
-          <p>
-            Análisis en vivo del HTML actual: detecta tablas complejas, columnas conflictivas,
-            imágenes/SVG, tipografías no estándar y cobertura de datos clave para pilotos.
-          </p>
+          <p>{t.heroDesc}</p>
           <div className="ats-counters">
             <span className="counter-chip error">
-              <XCircle size={13} /> {report.errorCount} errores
+              <XCircle size={13} /> {report.errorCount} {t.errors}
             </span>
             <span className="counter-chip warn">
-              <AlertTriangle size={13} /> {report.warningCount} avisos
+              <AlertTriangle size={13} /> {report.warningCount} {t.warnings}
             </span>
             <span className="counter-chip pass">
-              <CheckCircle2 size={13} /> {report.passCount} aprobados
+              <CheckCircle2 size={13} /> {report.passCount} {t.passed}
             </span>
             <span
               className="mono"
               style={{ fontSize: '11.5px', color: 'var(--ink-muted)', marginLeft: '4px' }}
             >
-              {report.wordCount} palabras
+              {report.wordCount} {t.words}
             </span>
           </div>
         </div>
@@ -141,7 +134,7 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
         if (items.length === 0) return null;
         return (
           <div key={cat}>
-            <div className="ats-group-title">{CATEGORY_LABELS[cat]}</div>
+            <div className="ats-group-title">{t.categories[cat]}</div>
             <div className="check-list">
               {items.map((item) => (
                 <div key={item.id} className={`check-item status-${item.status}`}>
@@ -155,7 +148,7 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
                     <p className="check-message">{item.message}</p>
                     {item.suggestion && (
                       <p className="check-suggestion">
-                        <strong>Recomendación:</strong> {item.suggestion}
+                        <strong>{t.recommendation}</strong> {item.suggestion}
                       </p>
                     )}
                   </div>
@@ -167,7 +160,12 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
       })}
 
       <div className="keyword-panel">
-        <h3>Palabras Clave Aeronáuticas Detectadas ({report.detectedKeywords.length}/7)</h3>
+        <h3>
+          {t.keywordsTitle(
+            report.detectedKeywords.length,
+            report.detectedKeywords.length + report.missingKeywords.length
+          )}
+        </h3>
         <div className="keyword-chips">
           {report.detectedKeywords.map((kw) => (
             <span key={kw} className="kw-chip found">
@@ -176,7 +174,7 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ report, mode
           ))}
           {report.missingKeywords.map((kw) => (
             <span key={kw} className="kw-chip missing">
-              <AlertTriangle size={12} /> Falta: {kw}
+              <AlertTriangle size={12} /> {t.missingPrefix} {kw}
             </span>
           ))}
         </div>
