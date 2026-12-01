@@ -69,7 +69,7 @@ const AVIATION_KEYWORDS: Array<{ label: Record<Language, string>; pattern: RegEx
       en: 'Ratings (Type Rating / IR / ME / PBN)',
     },
     pattern:
-      /\b(type\s*rating|habilitaci[oó]n|ir\(a\)|me-ir|multi-engine|multi-pilot|mpa|pbn|lvo|a320|b737|a330|a350|b777|b787|atr|crj|e175|e190)\b/i,
+      /\b(type\s*rating|habilitaci[oó]n|ir\(a\)|me-ir|multi-engine|multi-pilot|mpa|pbn|lvo|tri|tre|sfi|fi\(a\)|cri|a320|b737|a330|a350|b777|b787|atr|crj|e175|e190|g650|global\s*\d+|challenger|citation|falcon|phenom)\b/i,
   },
   {
     label: {

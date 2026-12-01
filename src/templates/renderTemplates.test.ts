@@ -22,6 +22,9 @@ describe('renderPilotTemplate', () => {
         }
       }
     }
+    expect(PILOT_PRESETS.map((p) => p.id)).toEqual(
+      expect.arrayContaining(['flight-instructor-tri', 'corporate-bizjet-captain'])
+    );
   });
 
   it('uses generic training center names in presets without referencing specific flight schools', () => {
