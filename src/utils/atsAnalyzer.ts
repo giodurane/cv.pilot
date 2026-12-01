@@ -81,6 +81,9 @@ const AVIATION_KEYWORDS: Array<{ label: Record<Language, string>; pattern: RegEx
   },
 ];
 
+const IGNORED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'CANVAS', 'IMG', 'IFRAME', 'HEAD']);
+const SPACED_SECTION_TAGS = new Set(['H1', 'H2', 'SECTION', 'TABLE']);
+
 const BLOCK_TAGS = new Set([
   'ADDRESS',
   'ARTICLE',
@@ -114,6 +117,10 @@ const BLOCK_TAGS = new Set([
   'UL',
 ]);
 
+function pick(lang: Language, enText: string, esText: string): string {
+  return lang === 'en' ? enText : esText;
+}
+
 /**
  * Extracts text strictly in DOM reading order as an ATS parser does
  * (ignoring CSS visual layout, images, scripts, styles, and pseudo-elements).
@@ -127,50 +134,44 @@ export function extractAtsPlainText(doc: Document): string {
 
   const flushLine = () => {
     const cleaned = currentLine.replace(/\s+/g, ' ').trim();
-    if (cleaned) {
-      lines.push(cleaned);
-    }
+    if (cleaned) lines.push(cleaned);
     currentLine = '';
+  };
+
+  const appendText = (raw: string) => {
+    const trimmed = raw.replace(/\s+/g, ' ').trim();
+    if (!trimmed) return;
+    currentLine += (currentLine && !currentLine.endsWith(' ') ? ' ' : '') + trimmed;
+  };
+
+  const appendCell = (el: Element) => {
+    const cellText = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    if (cellText) currentLine += (currentLine ? ' | ' : '') + cellText;
   };
 
   const walk = (node: Node) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = (node.textContent ?? '').replace(/\s+/g, ' ');
-      if (text.trim()) {
-        currentLine += (currentLine && !currentLine.endsWith(' ') ? ' ' : '') + text.trim();
-      }
+      appendText(node.textContent ?? '');
       return;
     }
-
     if (node.nodeType !== Node.ELEMENT_NODE) return;
+
     const el = node as Element;
     const tag = el.tagName.toUpperCase();
 
-    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'CANVAS', 'IMG', 'IFRAME', 'HEAD'].includes(tag)) {
-      return;
-    }
-
+    if (IGNORED_TAGS.has(tag)) return;
     if (tag === 'BR') {
       flushLine();
       return;
     }
-
     if (tag === 'TD' || tag === 'TH') {
-      const cellText = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-      if (cellText) {
-        currentLine += (currentLine ? ' | ' : '') + cellText;
-      }
+      appendCell(el);
       return;
     }
 
     const isBlock = BLOCK_TAGS.has(tag);
-    if (isBlock) {
-      flushLine();
-    }
-
-    if (tag === 'LI') {
-      currentLine = '- ';
-    }
+    if (isBlock) flushLine();
+    if (tag === 'LI') currentLine = '- ';
 
     for (const child of Array.from(el.childNodes)) {
       walk(child);
@@ -178,10 +179,8 @@ export function extractAtsPlainText(doc: Document): string {
 
     if (isBlock) {
       flushLine();
-      if (tag === 'H1' || tag === 'H2' || tag === 'SECTION' || tag === 'TABLE') {
-        if (lines.length > 0 && lines[lines.length - 1] !== '') {
-          lines.push('');
-        }
+      if (SPACED_SECTION_TAGS.has(tag) && lines.length > 0 && lines[lines.length - 1] !== '') {
+        lines.push('');
       }
     }
   };
@@ -202,326 +201,369 @@ function collectCssText(doc: Document): string {
   return `${styleBlocks}\n${inlineStyles}`;
 }
 
-export function analyzeHtmlForAts(html: string, lang: Language = 'en'): AtsReport {
-  const en = lang === 'en';
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-  const cssText = collectCssText(doc);
-  const extractedText = extractAtsPlainText(doc);
-
-  const words = extractedText.split(/\s+/).filter(Boolean);
-  const wordCount = words.length;
-  const charCount = extractedText.length;
-
-  const checks: AtsCheckItem[] = [];
-
-  // 1. Images, SVG, Canvas
-  const images = doc.querySelectorAll('img, svg, canvas, picture, video').length;
-  if (images > 0) {
-    checks.push({
+function checkMedia(doc: Document, lang: Language): AtsCheckItem {
+  const count = doc.querySelectorAll('img, svg, canvas, picture, video').length;
+  if (count === 0) {
+    return {
       id: 'no-media',
-      title: en ? 'Images, graphics, or SVGs detected' : 'Imágenes, gráficos o SVG',
-      category: 'structure',
-      status: 'error',
-      impact: 18,
-      message: en
-        ? `Detected ${images} media element(s) (<img>, <svg>, or <canvas>).`
-        : `Se detectaron ${images} elemento(s) multimedia (<img>, <svg> o <canvas>).`,
-      suggestion: en
-        ? 'Remove photos, SVG icons, graphical progress bars, or logos. ATS parsers cannot read text inside graphics and many international carriers reject CVs with photos.'
-        : 'Elimina fotos, iconos SVG, barras de progreso gráficas o logos. Los sistemas ATS no leen texto dentro de gráficos y muchos filtros internacionales descartan CVs con foto.',
-    });
-  } else {
-    checks.push({
-      id: 'no-media',
-      title: en ? 'No blocking images or graphics' : 'Sin imágenes ni gráficos bloqueantes',
+      title: pick(lang, 'No blocking images or graphics', 'Sin imágenes ni gráficos bloqueantes'),
       category: 'structure',
       status: 'pass',
       impact: 0,
-      message: en
-        ? 'Document is 100% selectable vector text with zero problematic graphical elements.'
-        : 'El documento es 100% texto vectorial seleccionable sin elementos gráficos problemáticos.',
-    });
+      message: pick(
+        lang,
+        'Document is 100% selectable vector text with zero problematic graphical elements.',
+        'El documento es 100% texto vectorial seleccionable sin elementos gráficos problemáticos.'
+      ),
+    };
   }
 
-  // 2. Complex or nested tables
-  const tables = Array.from(doc.querySelectorAll('table'));
-  const nestedTables = doc.querySelectorAll('table table').length;
-  const complexSpans = doc.querySelectorAll('td[colspan], th[colspan], td[rowspan], th[rowspan]').length;
+  return {
+    id: 'no-media',
+    title: pick(lang, 'Images, graphics, or SVGs detected', 'Imágenes, gráficos o SVG'),
+    category: 'structure',
+    status: 'error',
+    impact: 18,
+    message: pick(
+      lang,
+      `Detected ${count} media element(s) (<img>, <svg>, or <canvas>).`,
+      `Se detectaron ${count} elemento(s) multimedia (<img>, <svg> o <canvas>).`
+    ),
+    suggestion: pick(
+      lang,
+      'Remove photos, SVG icons, graphical progress bars, or logos. ATS parsers cannot read text inside graphics and many international carriers reject CVs with photos.',
+      'Elimina fotos, iconos SVG, barras de progreso gráficas o logos. Los sistemas ATS no leen texto dentro de gráficos y muchos filtros internacionales descartan CVs con foto.'
+    ),
+  };
+}
 
-  if (nestedTables > 0 || complexSpans > 0) {
-    checks.push({
+function checkTables(doc: Document, lang: Language): AtsCheckItem {
+  const tableCount = doc.querySelectorAll('table').length;
+  const nestedCount = doc.querySelectorAll('table table').length;
+  const spanCount = doc.querySelectorAll('td[colspan], th[colspan], td[rowspan], th[rowspan]').length;
+
+  if (nestedCount > 0 || spanCount > 0) {
+    return {
       id: 'tables',
-      title: en ? 'Nested tables or merged cells' : 'Tablas anidadas o celdas combinadas',
+      title: pick(lang, 'Nested tables or merged cells', 'Tablas anidadas o celdas combinadas'),
       category: 'structure',
       status: 'error',
       impact: 16,
-      message: en
-        ? `Detected ${nestedTables} nested table(s) and ${complexSpans} colspan/rowspan attribute(s).`
-        : `Detectadas ${nestedTables} tabla(s) anidada(s) y ${complexSpans} atributo(s) colspan/rowspan.`,
-      suggestion: en
-        ? 'Avoid nested tables or merged cells. Use only flat 1-level tables for flight hours matrices, or clean <ul> lists.'
-        : 'Evita tablas anidadas o celdas combinadas. Usa únicamente tablas planas de 1 nivel para matrices de horas de vuelo, o listas <ul> simples.',
-    });
-  } else if (tables.length > 3) {
-    checks.push({
+      message: pick(
+        lang,
+        `Detected ${nestedCount} nested table(s) and ${spanCount} colspan/rowspan attribute(s).`,
+        `Detectadas ${nestedCount} tabla(s) anidada(s) y ${spanCount} atributo(s) colspan/rowspan.`
+      ),
+      suggestion: pick(
+        lang,
+        'Avoid nested tables or merged cells. Use only flat 1-level tables for flight hours matrices, or clean <ul> lists.',
+        'Evita tablas anidadas o celdas combinadas. Usa únicamente tablas planas de 1 nivel para matrices de horas de vuelo, o listas <ul> simples.'
+      ),
+    };
+  }
+
+  if (tableCount > 3) {
+    return {
       id: 'tables',
-      title: en ? 'High number of tables' : 'Uso elevado de tablas',
+      title: pick(lang, 'High number of tables', 'Uso elevado de tablas'),
       category: 'structure',
       status: 'warning',
       impact: 6,
-      message: en
-        ? `There are ${tables.length} tables in the CV. Legacy ATS systems may scramble text when layouts rely heavily on tables.`
-        : `Hay ${tables.length} tablas en el CV. Los ATS antiguos pueden desordenar texto cuando se maqueta con demasiadas tablas.`,
-      suggestion: en
-        ? 'Reserve tables strictly for flight hours summaries and use <ul> lists for licenses and experience.'
-        : 'Reserva las tablas exclusivamente para el resumen de horas de vuelo y usa listas <ul> para licencias y experiencia.',
-    });
-  } else {
-    checks.push({
-      id: 'tables',
-      title: en ? 'ATS-compatible table structure' : 'Estructura de tablas compatible',
-      category: 'structure',
-      status: 'pass',
-      impact: 0,
-      message:
-        tables.length === 0
-          ? en
-            ? 'Pure linear document flow with no tables.'
-            : 'Flujo lineal puro sin tablas.'
-          : en
-            ? `${tables.length} simple 1-level table(s) with no merged cells (ideal for flight hours).`
-            : `${tables.length} tabla(s) simple(s) de 1 nivel sin celdas combinadas (ideal para horas de vuelo).`,
-    });
+      message: pick(
+        lang,
+        `There are ${tableCount} tables in the CV. Legacy ATS systems may scramble text when layouts rely heavily on tables.`,
+        `Hay ${tableCount} tablas en el CV. Los ATS antiguos pueden desordenar texto cuando se maqueta con demasiadas tablas.`
+      ),
+      suggestion: pick(
+        lang,
+        'Reserve tables strictly for flight hours summaries and use <ul> lists for licenses and experience.',
+        'Reserva las tablas exclusivamente para el resumen de horas de vuelo y usa listas <ul> para licencias y experiencia.'
+      ),
+    };
   }
 
-  // 3. Multi-column / layout CSS traps
-  const hasGrid = /display\s*:\s*(inline-)?grid/i.test(cssText);
-  const hasColumns = /column-count\s*:/i.test(cssText) || /\bcolumns\s*:/i.test(cssText);
-  const hasFloat = /float\s*:\s*(left|right)/i.test(cssText);
-  const hasAbsolute = /position\s*:\s*(absolute|fixed)/i.test(cssText);
-  const hasFlex = /display\s*:\s*(inline-)?flex/i.test(cssText);
+  return {
+    id: 'tables',
+    title: pick(lang, 'ATS-compatible table structure', 'Estructura de tablas compatible'),
+    category: 'structure',
+    status: 'pass',
+    impact: 0,
+    message:
+      tableCount === 0
+        ? pick(lang, 'Pure linear document flow with no tables.', 'Flujo lineal puro sin tablas.')
+        : pick(
+            lang,
+            `${tableCount} simple 1-level table(s) with no merged cells (ideal for flight hours).`,
+            `${tableCount} tabla(s) simple(s) de 1 nivel sin celdas combinadas (ideal para horas de vuelo).`
+          ),
+  };
+}
 
-  const layoutIssues: string[] = [];
-  if (hasGrid) layoutIssues.push('display: grid');
-  if (hasColumns) layoutIssues.push('column-count');
-  if (hasFloat) layoutIssues.push('float');
-  if (hasAbsolute) layoutIssues.push('position: absolute/fixed');
+const RISKY_LAYOUT_RULES: Array<{ label: string; pattern: RegExp }> = [
+  { label: 'display: grid', pattern: /display\s*:\s*(inline-)?grid/i },
+  { label: 'column-count', pattern: /column-count\s*:|\bcolumns\s*:/i },
+  { label: 'float', pattern: /float\s*:\s*(left|right)/i },
+  { label: 'position: absolute/fixed', pattern: /position\s*:\s*(absolute|fixed)/i },
+];
 
-  if (layoutIssues.length > 0) {
-    checks.push({
+function checkLayoutCss(cssText: string, lang: Language): AtsCheckItem {
+  const issues = RISKY_LAYOUT_RULES.filter((r) => r.pattern.test(cssText)).map((r) => r.label);
+
+  if (issues.length > 0) {
+    return {
       id: 'layout-columns',
-      title: en
-        ? 'Conflicting multi-column or positioned layout'
-        : 'Diseño multi-columna o posicionamiento conflictivo',
+      title: pick(
+        lang,
+        'Conflicting multi-column or positioned layout',
+        'Diseño multi-columna o posicionamiento conflictivo'
+      ),
       category: 'structure',
       status: 'error',
       impact: 15,
-      message: en
-        ? `Detected risky CSS layout rules for ATS reading order: ${layoutIssues.join(', ')}.`
-        : `Se detectaron reglas CSS riesgosas para el orden de lectura ATS: ${layoutIssues.join(', ')}.`,
-      suggestion: en
-        ? 'Use a single-column vertical flow. Multi-column, float, or grid layouts often mix columns together during PDF text extraction.'
-        : 'Usa una sola columna con flujo vertical normal. Los layouts multi-columna o con float/grid suelen mezclar columnas al extraerse a texto plano.',
-    });
-  } else if (hasFlex) {
-    checks.push({
+      message: pick(
+        lang,
+        `Detected risky CSS layout rules for ATS reading order: ${issues.join(', ')}.`,
+        `Se detectaron reglas CSS riesgosas para el orden de lectura ATS: ${issues.join(', ')}.`
+      ),
+      suggestion: pick(
+        lang,
+        'Use a single-column vertical flow. Multi-column, float, or grid layouts often mix columns together during PDF text extraction.',
+        'Usa una sola columna con flujo vertical normal. Los layouts multi-columna o con float/grid suelen mezclar columnas al extraerse a texto plano.'
+      ),
+    };
+  }
+
+  if (/display\s*:\s*(inline-)?flex/i.test(cssText)) {
+    return {
       id: 'layout-columns',
-      title: en ? 'Flexbox layout detected' : 'Uso de Flexbox detectado',
+      title: pick(lang, 'Flexbox layout detected', 'Uso de Flexbox detectado'),
       category: 'structure',
       status: 'warning',
       impact: 5,
-      message: en
-        ? 'Detected display: flex. Usually fine for short rows, though some PDF parsers may alter visual order.'
-        : 'Se detectó display: flex. Puede funcionar en filas cortas, pero puede alterar el orden visual en algunos PDF parsers.',
-      suggestion: en
-        ? 'Check the "ATS Plain Text" tab to confirm reading order is intact.'
-        : 'Verifica la pestaña "Así lo lee un ATS" para confirmar que el orden de lectura es correcto.',
-    });
-  } else {
-    checks.push({
-      id: 'layout-columns',
-      title: en ? 'Single-column linear flow' : 'Flujo lineal de una sola columna',
-      category: 'structure',
-      status: 'pass',
-      impact: 0,
-      message: en
-        ? 'Strictly top-to-bottom reading order, 100% predictable for Workday, Taleo, and Greenhouse.'
-        : 'Lectura estrictamente lineal de arriba a abajo, 100% predecible para Workday, Taleo y Greenhouse.',
-    });
+      message: pick(
+        lang,
+        'Detected display: flex. Usually fine for short rows, though some PDF parsers may alter visual order.',
+        'Se detectó display: flex. Puede funcionar en filas cortas, pero puede alterar el orden visual en algunos PDF parsers.'
+      ),
+      suggestion: pick(
+        lang,
+        'Check the "ATS Plain Text" tab to confirm reading order is intact.',
+        'Verifica la pestaña "Así lo lee un ATS" para confirmar que el orden de lectura es correcto.'
+      ),
+    };
   }
 
-  // 4. Fonts check
-  const fontMatches = Array.from(cssText.matchAll(/font-family\s*:\s*([^;}\n]+)/gi));
+  return {
+    id: 'layout-columns',
+    title: pick(lang, 'Single-column linear flow', 'Flujo lineal de una sola columna'),
+    category: 'structure',
+    status: 'pass',
+    impact: 0,
+    message: pick(
+      lang,
+      'Strictly top-to-bottom reading order, 100% predictable for Workday, Taleo, and Greenhouse.',
+      'Lectura estrictamente lineal de arriba a abajo, 100% predecible para Workday, Taleo y Greenhouse.'
+    ),
+  };
+}
+
+function checkFonts(cssText: string, lang: Language): AtsCheckItem {
   const unsafeFonts = new Set<string>();
-  for (const match of fontMatches) {
-    const rawList = match[1].split(',');
-    const primaryFont = rawList[0]?.replace(/['"]/g, '').trim().toLowerCase();
-    if (primaryFont && !SAFE_ATS_FONTS.has(primaryFont)) {
-      unsafeFonts.add(rawList[0].replace(/['"]/g, '').trim());
+  for (const match of cssText.matchAll(/font-family\s*:\s*([^;}\n]+)/gi)) {
+    const rawPrimary = match[1].split(',')[0]?.replace(/['"]/g, '').trim() ?? '';
+    if (rawPrimary && !SAFE_ATS_FONTS.has(rawPrimary.toLowerCase())) {
+      unsafeFonts.add(rawPrimary);
     }
   }
 
-  if (unsafeFonts.size > 0) {
-    checks.push({
+  if (unsafeFonts.size === 0) {
+    return {
       id: 'fonts',
-      title: en ? 'Non-standard fonts detected' : 'Fuentes no estándar detectadas',
-      category: 'formatting',
-      status: 'warning',
-      impact: 6,
-      message: en
-        ? `Custom font(s) found: ${Array.from(unsafeFonts).join(', ')}.`
-        : `Fuente(s) personalizadas encontradas: ${Array.from(unsafeFonts).join(', ')}.`,
-      suggestion: en
-        ? 'Use ATS-safe system fonts like Arial, Calibri, Helvetica, Georgia, or Times New Roman to avoid glyph encoding issues in PDFs.'
-        : 'Usa fuentes estándar seguras para ATS como Arial, Calibri, Helvetica, Georgia o Times New Roman para evitar errores de codificación de glifos en el PDF.',
-    });
-  } else {
-    checks.push({
-      id: 'fonts',
-      title: en ? 'Standard ATS-safe typography' : 'Tipografía estándar ATS',
+      title: pick(lang, 'Standard ATS-safe typography', 'Tipografía estándar ATS'),
       category: 'formatting',
       status: 'pass',
       impact: 0,
-      message: en
-        ? 'Uses clean, universally supported fonts with reliable Unicode text extraction.'
-        : 'Se utilizan fuentes seguras y universales con codificación Unicode limpia.',
-    });
+      message: pick(
+        lang,
+        'Uses clean, universally supported fonts with reliable Unicode text extraction.',
+        'Se utilizan fuentes seguras y universales con codificación Unicode limpia.'
+      ),
+    };
   }
 
-  // 5. CSS pseudo-element content & header/footer traps
-  const hasPseudoContent = /::?(before|after)[^{]*\{[^}]*content\s*:\s*["'][^"']+["']/i.test(cssText);
-  const hasHeaderFooterTags = doc.querySelectorAll('header, footer').length > 0;
+  return {
+    id: 'fonts',
+    title: pick(lang, 'Non-standard fonts detected', 'Fuentes no estándar detectadas'),
+    category: 'formatting',
+    status: 'warning',
+    impact: 6,
+    message: pick(
+      lang,
+      `Custom font(s) found: ${Array.from(unsafeFonts).join(', ')}.`,
+      `Fuente(s) personalizadas encontradas: ${Array.from(unsafeFonts).join(', ')}.`
+    ),
+    suggestion: pick(
+      lang,
+      'Use ATS-safe system fonts like Arial, Calibri, Helvetica, Georgia, or Times New Roman to avoid glyph encoding issues in PDFs.',
+      'Usa fuentes estándar seguras para ATS como Arial, Calibri, Helvetica, Georgia o Times New Roman para evitar errores de codificación de glifos en el PDF.'
+    ),
+  };
+}
 
-  if (hasPseudoContent || hasHeaderFooterTags) {
-    const reasons: string[] = [];
-    if (hasPseudoContent) {
-      reasons.push(en ? 'text generated via CSS ::before/::after' : 'texto generado vía CSS ::before/::after');
-    }
-    if (hasHeaderFooterTags) {
-      reasons.push(en ? '<header> or <footer> tags' : 'etiquetas <header> o <footer>');
-    }
-    checks.push({
+function checkCssTraps(doc: Document, cssText: string, lang: Language): AtsCheckItem {
+  const reasons: string[] = [];
+  if (/::?(before|after)[^{]*\{[^}]*content\s*:\s*["'][^"']+["']/i.test(cssText)) {
+    reasons.push(pick(lang, 'text generated via CSS ::before/::after', 'texto generado vía CSS ::before/::after'));
+  }
+  if (doc.querySelectorAll('header, footer').length > 0) {
+    reasons.push(pick(lang, '<header> or <footer> tags', 'etiquetas <header> o <footer>'));
+  }
+
+  if (reasons.length === 0) {
+    return {
       id: 'css-traps',
-      title: en ? 'Elements some ATS parsers ignore' : 'Elementos que algunos ATS ignoran',
-      category: 'formatting',
-      status: 'warning',
-      impact: 6,
-      message: en
-        ? `Detected: ${reasons.join(' and ')}.`
-        : `Detectado: ${reasons.join(' y ')}.`,
-      suggestion: en
-        ? 'Avoid placing contact info inside <header>/<footer> or CSS content:; use <div class="cv-top"> and real DOM text.'
-        : 'Evita poner datos de contacto dentro de <header>/<footer> o texto en CSS content:; usa <div class="cv-top"> y texto real en el HTML.',
-    });
-  } else {
-    checks.push({
-      id: 'css-traps',
-      title: en ? 'No hidden CSS text or <header>/<footer> traps' : 'Sin texto oculto en CSS ni <header>/<footer>',
+      title: pick(lang, 'No hidden CSS text or <header>/<footer> traps', 'Sin texto oculto en CSS ni <header>/<footer>'),
       category: 'formatting',
       status: 'pass',
       impact: 0,
-      message: en
-        ? 'All essential content lives directly inside the main semantic DOM body.'
-        : 'Todo el contenido relevante vive directamente en el cuerpo semántico del DOM.',
-    });
+      message: pick(
+        lang,
+        'All essential content lives directly inside the main semantic DOM body.',
+        'Todo el contenido relevante vive directamente en el cuerpo semántico del DOM.'
+      ),
+    };
   }
 
-  // 6. Emojis / special icon glyphs
+  return {
+    id: 'css-traps',
+    title: pick(lang, 'Elements some ATS parsers ignore', 'Elementos que algunos ATS ignoran'),
+    category: 'formatting',
+    status: 'warning',
+    impact: 6,
+    message: pick(lang, `Detected: ${reasons.join(' and ')}.`, `Detectado: ${reasons.join(' y ')}.`),
+    suggestion: pick(
+      lang,
+      'Avoid placing contact info inside <header>/<footer> or CSS content:; use <div class="cv-top"> and real DOM text.',
+      'Evita poner datos de contacto dentro de <header>/<footer> o texto en CSS content:; usa <div class="cv-top"> y texto real en el HTML.'
+    ),
+  };
+}
+
+function checkSpecialChars(extractedText: string, lang: Language): AtsCheckItem {
   const hasEmojiOrPua = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uE000-\uF8FF]/u.test(extractedText);
-  if (hasEmojiOrPua) {
-    checks.push({
+  if (!hasEmojiOrPua) {
+    return {
       id: 'special-chars',
-      title: en ? 'Emojis or icon font glyphs detected' : 'Emojis o iconos Unicode detectados',
-      category: 'formatting',
-      status: 'warning',
-      impact: 7,
-      message: en
-        ? 'Found emojis or private-use icon font symbols in extracted text.'
-        : 'Se encontraron emojis o símbolos de fuentes de iconos en el texto.',
-      suggestion: en
-        ? 'Replace emojis (✈️, 📞, 📧) with plain labels ("Email:", "Phone:") or standard separators ("|", "·").'
-        : 'Reemplaza emojis (✈️, 📞, 📧) por texto claro ("Email:", "Tel:") o separadores estándar ("|", "·").',
-    });
-  } else {
-    checks.push({
-      id: 'special-chars',
-      title: en ? 'Clean UTF-8 characters (no emojis/icon glyphs)' : 'Caracteres limpios sin emojis ni glifos corruptos',
+      title: pick(lang, 'Clean UTF-8 characters (no emojis/icon glyphs)', 'Caracteres limpios sin emojis ni glifos corruptos'),
       category: 'formatting',
       status: 'pass',
       impact: 0,
-      message: en
-        ? 'Clean text compatible with any UTF-8 ATS parser.'
-        : 'Texto limpio compatible con cualquier parser UTF-8.',
-    });
+      message: pick(lang, 'Clean text compatible with any UTF-8 ATS parser.', 'Texto limpio compatible con cualquier parser UTF-8.'),
+    };
   }
 
-  // 7. Semantic heading hierarchy
+  return {
+    id: 'special-chars',
+    title: pick(lang, 'Emojis or icon font glyphs detected', 'Emojis o iconos Unicode detectados'),
+    category: 'formatting',
+    status: 'warning',
+    impact: 7,
+    message: pick(
+      lang,
+      'Found emojis or private-use icon font symbols in extracted text.',
+      'Se encontraron emojis o símbolos de fuentes de iconos en el texto.'
+    ),
+    suggestion: pick(
+      lang,
+      'Replace emojis (✈️, 📞, 📧) with plain labels ("Email:", "Phone:") or standard separators ("|", "·").',
+      'Reemplaza emojis (✈️, 📞, 📧) por texto claro ("Email:", "Tel:") o separadores estándar ("|", "·").'
+    ),
+  };
+}
+
+function checkHeadings(doc: Document, lang: Language): AtsCheckItem {
   const h1Count = doc.querySelectorAll('h1').length;
   const h2Count = doc.querySelectorAll('h2').length;
 
-  if (h1Count !== 1 || h2Count < 2) {
-    checks.push({
+  if (h1Count === 1 && h2Count >= 2) {
+    return {
       id: 'headings',
-      title: en ? 'Semantic heading hierarchy' : 'Jerarquía semántica de encabezados',
-      category: 'structure',
-      status: h1Count === 0 ? 'error' : 'warning',
-      impact: h1Count === 0 ? 10 : 5,
-      message: en
-        ? `Found ${h1Count} <h1> tag(s) and ${h2Count} <h2> section heading(s).`
-        : `Encontrados ${h1Count} etiqueta(s) <h1> y ${h2Count} secciones <h2>.`,
-      suggestion: en
-        ? 'Use exactly one <h1> for your full name and clear <h2> tags for each resume section.'
-        : 'Usa exactamente un <h1> para tu nombre completo y etiquetas <h2> claras para cada sección del CV.',
-    });
-  } else {
-    checks.push({
-      id: 'headings',
-      title: en ? 'Proper semantic headings (<h1> + <h2>)' : 'Jerarquía semántica correcta (<h1> + <h2>)',
+      title: pick(lang, 'Proper semantic headings (<h1> + <h2>)', 'Jerarquía semántica correcta (<h1> + <h2>)'),
       category: 'structure',
       status: 'pass',
       impact: 0,
-      message: en
-        ? `1 primary <h1> heading and ${h2Count} structured <h2> sections.`
-        : `1 encabezado principal <h1> y ${h2Count} secciones estructuradas con <h2>.`,
-    });
+      message: pick(
+        lang,
+        `1 primary <h1> heading and ${h2Count} structured <h2> sections.`,
+        `1 encabezado principal <h1> y ${h2Count} secciones estructuradas con <h2>.`
+      ),
+    };
   }
 
-  // 8. Contact info detectable in plain text
-  const hasEmail = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(extractedText);
-  const hasPhone = /(?:\+?\d[\d\s().-]{7,}\d)/.test(extractedText);
+  return {
+    id: 'headings',
+    title: pick(lang, 'Semantic heading hierarchy', 'Jerarquía semántica de encabezados'),
+    category: 'structure',
+    status: h1Count === 0 ? 'error' : 'warning',
+    impact: h1Count === 0 ? 10 : 5,
+    message: pick(
+      lang,
+      `Found ${h1Count} <h1> tag(s) and ${h2Count} <h2> section heading(s).`,
+      `Encontrados ${h1Count} etiqueta(s) <h1> y ${h2Count} secciones <h2>.`
+    ),
+    suggestion: pick(
+      lang,
+      'Use exactly one <h1> for your full name and clear <h2> tags for each resume section.',
+      'Usa exactamente un <h1> para tu nombre completo y etiquetas <h2> claras para cada sección del CV.'
+    ),
+  };
+}
 
-  if (!hasEmail || !hasPhone) {
-    const missing = en
-      ? [!hasEmail ? 'email' : '', !hasPhone ? 'phone number' : ''].filter(Boolean).join(' and ')
-      : [!hasEmail ? 'email' : '', !hasPhone ? 'teléfono' : ''].filter(Boolean).join(' y ');
-    checks.push({
+function checkContact(extractedText: string, lang: Language): AtsCheckItem {
+  const missing: string[] = [];
+  if (!/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(extractedText)) {
+    missing.push('email');
+  }
+  if (!/(?:\+?\d[\d\s().-]{7,}\d)/.test(extractedText)) {
+    missing.push(pick(lang, 'phone number', 'teléfono'));
+  }
+
+  if (missing.length === 0) {
+    return {
       id: 'contact',
-      title: en ? 'Incomplete contact details' : 'Datos de contacto incompletos',
-      category: 'aviation',
-      status: 'error',
-      impact: 12,
-      message: en
-        ? `Could not detect ${missing} in extracted plain text.`
-        : `No se detectó ${missing} en el texto extraído.`,
-      suggestion: en
-        ? 'Include a professional email address and phone number with international prefix (+34, +1, etc.) in plain text.'
-        : 'Incluye correo electrónico profesional y teléfono con prefijo internacional (+34, +1, etc.) en texto plano.',
-    });
-  } else {
-    checks.push({
-      id: 'contact',
-      title: en ? 'Parseable contact details (Email & Phone)' : 'Contacto parseable (Email y Teléfono)',
+      title: pick(lang, 'Parseable contact details (Email & Phone)', 'Contacto parseable (Email y Teléfono)'),
       category: 'aviation',
       status: 'pass',
       impact: 0,
-      message: en
-        ? 'ATS can accurately extract your email address and phone number.'
-        : 'El ATS puede extraer correctamente tu correo electrónico y número telefónico.',
-    });
+      message: pick(
+        lang,
+        'ATS can accurately extract your email address and phone number.',
+        'El ATS puede extraer correctamente tu correo electrónico y número telefónico.'
+      ),
+    };
   }
 
-  // 9. Aviation keywords & essentials
+  const joined = missing.join(pick(lang, ' and ', ' y '));
+  return {
+    id: 'contact',
+    title: pick(lang, 'Incomplete contact details', 'Datos de contacto incompletos'),
+    category: 'aviation',
+    status: 'error',
+    impact: 12,
+    message: pick(
+      lang,
+      `Could not detect ${joined} in extracted plain text.`,
+      `No se detectó ${joined} en el texto extraído.`
+    ),
+    suggestion: pick(
+      lang,
+      'Include a professional email address and phone number with international prefix (+34, +1, etc.) in plain text.',
+      'Incluye correo electrónico profesional y teléfono con prefijo internacional (+34, +1, etc.) en texto plano.'
+    ),
+  };
+}
+
+function matchAviationKeywords(extractedText: string, lang: Language) {
   const detectedKeywords: string[] = [];
   const missingKeywords: string[] = [];
 
@@ -533,108 +575,177 @@ export function analyzeHtmlForAts(html: string, lang: Language = 'en'): AtsRepor
     }
   }
 
+  return { detectedKeywords, missingKeywords };
+}
+
+function checkAviationKeywords(missingKeywords: string[], lang: Language): AtsCheckItem {
   if (missingKeywords.length >= 3) {
-    checks.push({
+    return {
       id: 'aviation-keywords',
-      title: en ? 'Missing essential pilot qualifications' : 'Faltan datos aeronáuticos esenciales',
+      title: pick(lang, 'Missing essential pilot qualifications', 'Faltan datos aeronáuticos esenciales'),
       category: 'aviation',
       status: 'error',
       impact: 14,
-      message: en
-        ? `Missing ${missingKeywords.length} key pilot categories: ${missingKeywords.slice(0, 3).join(', ')}.`
-        : `Faltan ${missingKeywords.length} bloques clave de piloto: ${missingKeywords.slice(0, 3).join(', ')}.`,
-      suggestion: en
-        ? 'Ensure you include license (ATPL/CPL/ATP), authority (EASA/FAA), flight hours (TT/PIC/SIC), Class 1 Medical, and ICAO English level.'
-        : 'Asegúrate de incluir licencia (ATPL/CPL/ATP), autoridad (EASA/FAA), horas de vuelo (TT/PIC/SIC), certificado médico Clase 1 y nivel de inglés OACI.',
-    });
-  } else if (missingKeywords.length > 0) {
-    checks.push({
+      message: pick(
+        lang,
+        `Missing ${missingKeywords.length} key pilot categories: ${missingKeywords.slice(0, 3).join(', ')}.`,
+        `Faltan ${missingKeywords.length} bloques clave de piloto: ${missingKeywords.slice(0, 3).join(', ')}.`
+      ),
+      suggestion: pick(
+        lang,
+        'Ensure you include license (ATPL/CPL/ATP), authority (EASA/FAA), flight hours (TT/PIC/SIC), Class 1 Medical, and ICAO English level.',
+        'Asegúrate de incluir licencia (ATPL/CPL/ATP), autoridad (EASA/FAA), horas de vuelo (TT/PIC/SIC), certificado médico Clase 1 y nivel de inglés OACI.'
+      ),
+    };
+  }
+
+  if (missingKeywords.length > 0) {
+    return {
       id: 'aviation-keywords',
-      title: en ? 'Aviation checklist nearly complete' : 'Checklist aeronáutico casi completo',
+      title: pick(lang, 'Aviation checklist nearly complete', 'Checklist aeronáutico casi completo'),
       category: 'aviation',
       status: 'warning',
       impact: missingKeywords.length * 3,
-      message: en
-        ? `Not explicitly detected: ${missingKeywords.join(', ')}.`
-        : `No detectado explícitamente: ${missingKeywords.join(', ')}.`,
-      suggestion: en
-        ? 'Adding these exact terms maximizes automated keyword matching on airline recruiting portals.'
-        : 'Añade estos términos exactos para maximizar el emparejamiento automático en portales de aerolíneas.',
-    });
-  } else {
-    checks.push({
-      id: 'aviation-keywords',
-      title: en ? 'Complete aviation coverage (7/7)' : 'Cobertura aeronáutica completa (7/7)',
-      category: 'aviation',
-      status: 'pass',
-      impact: 0,
-      message: en
-        ? 'Licenses, authority, flight hours, Class 1 Medical, ICAO English, ratings, and CRM/SOP all detected.'
-        : 'Licencias, autoridad, horas de vuelo, médico Clase 1, inglés OACI, habilitaciones y CRM/SOP detectados.',
-    });
+      message: pick(
+        lang,
+        `Not explicitly detected: ${missingKeywords.join(', ')}.`,
+        `No detectado explícitamente: ${missingKeywords.join(', ')}.`
+      ),
+      suggestion: pick(
+        lang,
+        'Adding these exact terms maximizes automated keyword matching on airline recruiting portals.',
+        'Añade estos términos exactos para maximizar el emparejamiento automático en portales de aerolíneas.'
+      ),
+    };
   }
 
-  // 10. Length / density check
+  return {
+    id: 'aviation-keywords',
+    title: pick(lang, 'Complete aviation coverage (7/7)', 'Cobertura aeronáutica completa (7/7)'),
+    category: 'aviation',
+    status: 'pass',
+    impact: 0,
+    message: pick(
+      lang,
+      'Licenses, authority, flight hours, Class 1 Medical, ICAO English, ratings, and CRM/SOP all detected.',
+      'Licencias, autoridad, horas de vuelo, médico Clase 1, inglés OACI, habilitaciones y CRM/SOP detectados.'
+    ),
+  };
+}
+
+function checkWordLength(wordCount: number, lang: Language): AtsCheckItem {
   if (wordCount < 140) {
-    checks.push({
+    return {
       id: 'length',
-      title: en ? 'Resume content is quite brief' : 'Contenido demasiado breve',
+      title: pick(lang, 'Resume content is quite brief', 'Contenido demasiado breve'),
       category: 'aviation',
       status: 'warning',
       impact: 8,
-      message: en
-        ? `Only ${wordCount} words extracted. May look incomplete to airline recruiters.`
-        : `Solo se extrajeron ${wordCount} palabras. Puede parecer incompleto para reclutadores de aerolíneas.`,
-      suggestion: en
-        ? 'Expand on fleet flight hours, operational experience, and ATO/MCC training.'
-        : 'Amplía el detalle de horas por flota, experiencia operacional y formación ATO/MCC.',
-    });
-  } else if (wordCount > 950) {
-    checks.push({
+      message: pick(
+        lang,
+        `Only ${wordCount} words extracted. May look incomplete to airline recruiters.`,
+        `Solo se extrajeron ${wordCount} palabras. Puede parecer incompleto para reclutadores de aerolíneas.`
+      ),
+      suggestion: pick(
+        lang,
+        'Expand on fleet flight hours, operational experience, and ATO/MCC training.',
+        'Amplía el detalle de horas por flota, experiencia operacional y formación ATO/MCC.'
+      ),
+    };
+  }
+
+  if (wordCount > 950) {
+    return {
       id: 'length',
-      title: en ? 'High word count for a pilot CV' : 'Extensión elevada para CV de piloto',
+      title: pick(lang, 'High word count for a pilot CV', 'Extensión elevada para CV de piloto'),
       category: 'aviation',
       status: 'warning',
       impact: 5,
-      message: en
-        ? `${wordCount} words detected. Commercial aviation standards favor 1 page (max 2 for senior Captains).`
-        : `${wordCount} palabras detectadas. En aviación comercial se recomienda mantener el CV en 1 página (máx. 2 para comandantes senior).`,
-      suggestion: en
-        ? 'Condense bullets into measurable operational achievements to keep impact within 1–2 pages.'
-        : 'Sintetiza las viñetas a logros operacionales concretos para mantener impacto en 1–2 páginas.',
-    });
-  } else {
-    checks.push({
-      id: 'length',
-      title: en ? 'Optimal length & density' : 'Densidad y extensión óptimas',
-      category: 'aviation',
-      status: 'pass',
-      impact: 0,
-      message: en
-        ? `${wordCount} words extracted — ideal range for quick recruiter review and ATS parsing.`
-        : `${wordCount} palabras extraídas — rango ideal para lectura rápida de reclutadores y ATS.`,
-    });
+      message: pick(
+        lang,
+        `${wordCount} words detected. Commercial aviation standards favor 1 page (max 2 for senior Captains).`,
+        `${wordCount} palabras detectadas. En aviación comercial se recomienda mantener el CV en 1 página (máx. 2 para comandantes senior).`
+      ),
+      suggestion: pick(
+        lang,
+        'Condense bullets into measurable operational achievements to keep impact within 1–2 pages.',
+        'Sintetiza las viñetas a logros operacionales concretos para mantener impacto en 1–2 páginas.'
+      ),
+    };
   }
+
+  return {
+    id: 'length',
+    title: pick(lang, 'Optimal length & density', 'Densidad y extensión óptimas'),
+    category: 'aviation',
+    status: 'pass',
+    impact: 0,
+    message: pick(
+      lang,
+      `${wordCount} words extracted — ideal range for quick recruiter review and ATS parsing.`,
+      `${wordCount} palabras extraídas — rango ideal para lectura rápida de reclutadores y ATS.`
+    ),
+  };
+}
+
+function classifyGrade(
+  score: number,
+  errorCount: number,
+  warningCount: number,
+  lang: Language
+): { grade: AtsReport['grade']; gradeLabel: string } {
+  if (score < 60 || errorCount >= 2) {
+    return {
+      grade: 'critical',
+      gradeLabel: pick(lang, 'High ATS Rejection Risk', 'Riesgo alto de rechazo ATS'),
+    };
+  }
+  if (score < 80 || errorCount === 1) {
+    return {
+      grade: 'needs-work',
+      gradeLabel: pick(lang, 'Needs ATS Adjustments', 'Requiere ajustes ATS'),
+    };
+  }
+  if (score < 94 || warningCount > 0) {
+    return {
+      grade: 'good',
+      gradeLabel: pick(lang, 'Very Good · Minor Polish', 'Muy bueno · Mejoras menores'),
+    };
+  }
+  return {
+    grade: 'excellent',
+    gradeLabel: pick(lang, 'Excellent · ATS Ready', 'Excelente · Listo para ATS'),
+  };
+}
+
+export function analyzeHtmlForAts(html: string, lang: Language = 'en'): AtsReport {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const cssText = collectCssText(doc);
+  const extractedText = extractAtsPlainText(doc);
+
+  const wordCount = extractedText.split(/\s+/).filter(Boolean).length;
+  const charCount = extractedText.length;
+  const { detectedKeywords, missingKeywords } = matchAviationKeywords(extractedText, lang);
+
+  const checks: AtsCheckItem[] = [
+    checkMedia(doc, lang),
+    checkTables(doc, lang),
+    checkLayoutCss(cssText, lang),
+    checkFonts(cssText, lang),
+    checkCssTraps(doc, cssText, lang),
+    checkSpecialChars(extractedText, lang),
+    checkHeadings(doc, lang),
+    checkContact(extractedText, lang),
+    checkAviationKeywords(missingKeywords, lang),
+    checkWordLength(wordCount, lang),
+  ];
 
   const totalPenalty = checks.reduce((sum, item) => sum + item.impact, 0);
   const score = Math.max(0, Math.min(100, 100 - totalPenalty));
-
   const errorCount = checks.filter((c) => c.status === 'error').length;
   const warningCount = checks.filter((c) => c.status === 'warning').length;
   const passCount = checks.filter((c) => c.status === 'pass').length;
-
-  let grade: AtsReport['grade'] = 'excellent';
-  let gradeLabel = en ? 'Excellent · ATS Ready' : 'Excelente · Listo para ATS';
-  if (score < 60 || errorCount >= 2) {
-    grade = 'critical';
-    gradeLabel = en ? 'High ATS Rejection Risk' : 'Riesgo alto de rechazo ATS';
-  } else if (score < 80 || errorCount === 1) {
-    grade = 'needs-work';
-    gradeLabel = en ? 'Needs ATS Adjustments' : 'Requiere ajustes ATS';
-  } else if (score < 94 || warningCount > 0) {
-    grade = 'good';
-    gradeLabel = en ? 'Very Good · Minor Polish' : 'Muy bueno · Mejoras menores';
-  }
+  const { grade, gradeLabel } = classifyGrade(score, errorCount, warningCount, lang);
 
   return {
     score,
