@@ -45,6 +45,7 @@ export interface AppStrings {
       experience: string;
       education: string;
       extras: string;
+      layout: string;
     };
     personalTitle: string;
     personalDesc: string;
@@ -77,6 +78,8 @@ export interface AppStrings {
     statusDetail: string;
     hoursTitle: string;
     hoursDesc: string;
+    importCsvBtn: string;
+    importCsvHint: string;
     simulator: string;
     breakdownHeading: string;
     addFleet: string;
@@ -128,6 +131,27 @@ export interface AppStrings {
     deleteCert: string;
     certName: string;
     certDetail: string;
+    layoutTitle: string;
+    layoutDesc: string;
+    densityHeading: string;
+    densityCompact: string;
+    densityStandard: string;
+    densitySpacious: string;
+    sectionOrderHeading: string;
+    resetOrderBtn: string;
+    moveUp: string;
+    moveDown: string;
+    visibleLabel: string;
+    hiddenLabel: string;
+    cvSections: {
+      summary: string;
+      licenses: string;
+      hours: string;
+      experience: string;
+      otherExperience: string;
+      education: string;
+      certifications: string;
+    };
   };
   htmlEditor: {
     blocksLabel: string;
@@ -142,6 +166,11 @@ export interface AppStrings {
   preview: {
     onePage: string;
     pages: (n: number) => string;
+    fitOnePageBtn: string;
+    fitOnePageTitle: string;
+    densityCompactShort: string;
+    densityStandardShort: string;
+    densitySpaciousShort: string;
     zoomOut: string;
     zoomIn: string;
     fit: string;
@@ -198,6 +227,8 @@ export interface AppStrings {
     htmlDownloaded: string;
     htmlImported: (filename: string) => string;
     languageChanged: string;
+    csvImported: (rows: number, totalHours: string) => string;
+    csvEmpty: string;
   };
 }
 
@@ -248,6 +279,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
         experience: 'Experiencia',
         education: 'Formación',
         extras: 'Certificaciones',
+        layout: 'Diseño y Orden',
       },
       personalTitle: 'Datos Personales y Perfil de Piloto',
       personalDesc:
@@ -284,6 +316,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       hoursTitle: 'Resumen de Horas de Vuelo',
       hoursDesc:
         'Deja en blanco o en 0 los campos que no apliquen; la plantilla ocultará automáticamente las columnas vacías en la tabla ATS.',
+      importCsvBtn: 'Importar Logbook CSV',
+      importCsvHint: 'Compatible con exportaciones CSV de PilotLog, LogTen Pro y ForeFlight.',
       simulator: 'Simulador (FFS/FNPT)',
       breakdownHeading: 'Desglose por Tipo de Aeronave',
       addFleet: 'Añadir Flota',
@@ -340,6 +374,28 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       deleteCert: 'Eliminar certificación',
       certName: 'Nombre del curso / certificado',
       certDetail: 'Detalle / Vigencia',
+      layoutTitle: 'Densidad de Página y Orden de Secciones',
+      layoutDesc:
+        'Ajusta la densidad tipográfica para encajar en 1 página y reordena u oculta secciones sin borrar tus datos.',
+      densityHeading: 'Densidad de página (ajuste de extensión)',
+      densityCompact: 'Compacto (1 pág.)',
+      densityStandard: 'Estándar',
+      densitySpacious: 'Amplio',
+      sectionOrderHeading: 'Orden y visibilidad de secciones del CV',
+      resetOrderBtn: 'Restablecer orden',
+      moveUp: 'Subir sección',
+      moveDown: 'Bajar sección',
+      visibleLabel: 'Visible',
+      hiddenLabel: 'Oculta',
+      cvSections: {
+        summary: 'Perfil Profesional',
+        licenses: 'Licencias y Habilitaciones',
+        hours: 'Resumen de Horas de Vuelo',
+        experience: 'Experiencia en Aviación',
+        otherExperience: 'Otra Experiencia Profesional',
+        education: 'Formación Aeronáutica y Académica',
+        certifications: 'Certificaciones e Idiomas',
+      },
     },
     htmlEditor: {
       blocksLabel: 'Bloques ATS:',
@@ -354,6 +410,11 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     preview: {
       onePage: '1 pág.',
       pages: (n) => `${n} págs.`,
+      fitOnePageBtn: 'Ajustar a 1 pág.',
+      fitOnePageTitle: 'Aplicar densidad compacta para ayudar a encajar el CV en 1 sola página',
+      densityCompactShort: 'Compacto',
+      densityStandardShort: 'Estándar',
+      densitySpaciousShort: 'Amplio',
       zoomOut: 'Alejar',
       zoomIn: 'Acercar',
       fit: 'Ajustar',
@@ -417,6 +478,9 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       htmlDownloaded: 'Archivo .html descargado',
       htmlImported: (filename) => `HTML importado: ${filename}`,
       languageChanged: 'Idioma cambiado a Español',
+      csvImported: (rows, totalHours) =>
+        `Logbook importado: ${rows} vuelos (${totalHours} h totales)`,
+      csvEmpty: 'No se detectaron columnas de horas válidas en el archivo CSV',
     },
   },
   en: {
@@ -465,6 +529,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
         experience: 'Experience',
         education: 'Training',
         extras: 'Certifications',
+        layout: 'Layout & Order',
       },
       personalTitle: 'Personal Details & Pilot Profile',
       personalDesc:
@@ -501,6 +566,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       hoursTitle: 'Flight Time Summary',
       hoursDesc:
         'Leave empty or 0 for fields that do not apply; the template automatically hides unused columns in the ATS table.',
+      importCsvBtn: 'Import Logbook CSV',
+      importCsvHint: 'Works with CSV exports from PilotLog, LogTen Pro, and ForeFlight.',
       simulator: 'Simulator (FFS/FNPT)',
       breakdownHeading: 'Flight Hours by Aircraft Type',
       addFleet: 'Add Aircraft',
@@ -557,6 +624,28 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       deleteCert: 'Remove certification',
       certName: 'Course / Certificate name',
       certDetail: 'Detail / Validity',
+      layoutTitle: 'Page Density & Section Order',
+      layoutDesc:
+        'Adjust typography density to fit on 1 page and reorder or hide CV sections without deleting your form data.',
+      densityHeading: 'Page density (length fit)',
+      densityCompact: 'Compact (1 page)',
+      densityStandard: 'Standard',
+      densitySpacious: 'Spacious',
+      sectionOrderHeading: 'CV section order & visibility',
+      resetOrderBtn: 'Reset order',
+      moveUp: 'Move section up',
+      moveDown: 'Move section down',
+      visibleLabel: 'Visible',
+      hiddenLabel: 'Hidden',
+      cvSections: {
+        summary: 'Professional Summary',
+        licenses: 'Licenses & Type Ratings',
+        hours: 'Flight Time Summary',
+        experience: 'Aviation Experience',
+        otherExperience: 'Other Professional Experience',
+        education: 'Flight Training & Education',
+        certifications: 'Certifications & Languages',
+      },
     },
     htmlEditor: {
       blocksLabel: 'ATS Blocks:',
@@ -571,6 +660,11 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
     preview: {
       onePage: '1 page',
       pages: (n) => `${n} pages`,
+      fitOnePageBtn: 'Fit 1 page',
+      fitOnePageTitle: 'Switch to compact density to help fit your CV onto 1 page',
+      densityCompactShort: 'Compact',
+      densityStandardShort: 'Standard',
+      densitySpaciousShort: 'Spacious',
       zoomOut: 'Zoom out',
       zoomIn: 'Zoom in',
       fit: 'Fit',
@@ -634,6 +728,9 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       htmlDownloaded: '.html file downloaded',
       htmlImported: (filename) => `HTML imported: ${filename}`,
       languageChanged: 'Language switched to English',
+      csvImported: (rows, totalHours) =>
+        `Logbook imported: ${rows} flights (${totalHours} total hrs)`,
+      csvEmpty: 'No valid flight hour columns were found in the CSV file',
     },
   },
 };

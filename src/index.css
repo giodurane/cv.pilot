@@ -1579,4 +1579,216 @@ dialog.print-dialog[open]::backdrop {
   }
 }
 
+/* ===========================
+   CSV LOGBOOK IMPORT & LAYOUT ORDERING
+   =========================== */
+.section-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.section-head-row > div:first-child {
+  flex: 1;
+  min-width: 200px;
+}
+
+.csv-import-box {
+  flex-shrink: 0;
+}
+
+.csv-import-hint {
+  margin: -6px 0 12px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.field-group-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-bottom: 4px;
+}
+
+.density-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.density-segmented .segmented-btn {
+  flex: 1 1 auto;
+  min-inline-size: 24px;
+  min-block-size: 30px;
+}
+
+.layout-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.layout-order-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  transition: opacity var(--transition-fast), border-color var(--transition-fast);
+}
+
+.layout-order-row.is-hidden {
+  opacity: 0.62;
+  background: var(--bg-surface);
+}
+
+.layout-order-index {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-muted);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.layout-order-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.8px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow-wrap: break-word;
+}
+
+.layout-order-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.btn-icon-sm {
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+}
+
+.btn-icon-sm:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.btn-icon-sm:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-visibility-toggle {
+  min-block-size: 28px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all var(--transition-fast);
+}
+
+.btn-visibility-toggle.on {
+  border-color: var(--status-pass-border);
+  background: var(--status-pass-bg);
+  color: var(--status-pass);
+}
+
+.btn-visibility-toggle.off {
+  border-color: var(--border-strong);
+  background: var(--bg-muted);
+  color: var(--ink-muted);
+}
+
+/* Preview subbar with density & Fit 1 page */
+.preview-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.preview-toolbar {
+  flex-wrap: wrap;
+}
+
+.preview-density-segmented .segmented-btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.btn-fit-one-page {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.btn-fit-one-page:hover {
+  background: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
+}
+
+@media (max-width: 640px) {
+  .preview-subbar {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn-icon-sm,
+  .btn-visibility-toggle {
+    min-block-size: 36px;
+    min-inline-size: 36px;
+  }
+}
+
+
 

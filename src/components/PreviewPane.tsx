@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { Language, PageFormat } from '../types/pilot';
+import type { DensityMode, Language, PageFormat } from '../types/pilot';
 import { buildPrintableHtml } from '../utils/printPdf';
 
 interface PreviewPaneProps {
   lang: Language;
   html: string;
   pageFormat: PageFormat;
+  density: DensityMode;
+  onDensityChange: (density: DensityMode) => void;
 }
 
 // Exact CSS pixel equivalents at 96 DPI:
@@ -18,7 +20,13 @@ const PAGE_DIMENSIONS: Record<PageFormat, { width: number; height: number }> = {
   Letter: { width: 816, height: 1056 },
 };
 
-export const PreviewPane: React.FC<PreviewPaneProps> = ({ lang, html, pageFormat }) => {
+export const PreviewPane: React.FC<PreviewPaneProps> = ({
+  lang,
+  html,
+  pageFormat,
+  density,
+  onDensityChange,
+}) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -75,42 +83,65 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ lang, html, pageFormat
     pageBreakPositions.push(p * dims.height);
   }
 
+  const densityOptions: Array<{ id: DensityMode; label: string }> = [
+    { id: 'compact', label: t.densityCompactShort },
+    { id: 'standard', label: t.densityStandardShort },
+    { id: 'spacious', label: t.densitySpaciousShort },
+  ];
+
   return (
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '10px',
-          padding: '7px 14px',
-          background: 'var(--bg-subtle)',
-          borderBottom: '1px solid var(--border-light)',
-          flexShrink: 0,
-        }}
-      >
+      <div className="preview-subbar">
         <div className="preview-toolbar">
           <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
             {pageFormat}
             <span className="hide-xs">{pageFormat === 'Letter' ? ' · 8.5×11 in' : ' · 210×297 mm'}</span>
           </span>
-          <span className={`page-metric mono ${pageCount > 2 ? 'multi' : ''}`}>
+          <span className={`page-metric mono ${pageCount > 1 ? 'multi' : ''}`}>
             {pageCount === 1 ? t.onePage : t.pages(pageCount)}
           </span>
+          {pageCount > 1 && density !== 'compact' && (
+            <button
+              id="fit-one-page-btn"
+              type="button"
+              className="btn-fit-one-page"
+              title={t.fitOnePageTitle}
+              onClick={() => onDensityChange('compact')}
+            >
+              <Minimize2 size={12} aria-hidden="true" />
+              <span>{t.fitOnePageBtn}</span>
+            </button>
+          )}
         </div>
 
         <div className="preview-toolbar">
+          <div className="segmented preview-density-segmented" role="group" aria-label={t.fitOnePageTitle}>
+            {densityOptions.map((opt) => (
+              <button
+                key={opt.id}
+                id={`preview-density-${opt.id}`}
+                type="button"
+                aria-pressed={density === opt.id}
+                className={`segmented-btn ${density === opt.id ? 'active' : ''}`}
+                onClick={() => onDensityChange(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <div className="zoom-control">
             <button
               type="button"
               className="zoom-btn"
+              aria-label={t.zoomOut}
               title={t.zoomOut}
               onClick={() => {
                 setZoomMode('manual');
                 setManualZoom((z) => Math.max(0.45, Number((z - 0.1).toFixed(2))));
               }}
             >
-              <Minus size={12} />
+              <Minus size={12} aria-hidden="true" />
             </button>
             <span className="mono" style={{ fontSize: '11.5px', padding: '0 6px', fontWeight: 600 }}>
               {Math.round(effectiveZoom * 100)}%
@@ -118,13 +149,14 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ lang, html, pageFormat
             <button
               type="button"
               className="zoom-btn"
+              aria-label={t.zoomIn}
               title={t.zoomIn}
               onClick={() => {
                 setZoomMode('manual');
                 setManualZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))));
               }}
             >
-              <Plus size={12} />
+              <Plus size={12} aria-hidden="true" />
             </button>
           </div>
           <button
@@ -133,7 +165,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ lang, html, pageFormat
             onClick={() => setZoomMode('fit')}
             title={t.fitTitle}
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={12} aria-hidden="true" />
             <span>{t.fit}</span>
           </button>
         </div>

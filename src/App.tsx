@@ -11,14 +11,20 @@ import {
 import { PILOT_PRESETS, TEMPLATES } from './data/presets';
 import { TRANSLATIONS } from './i18n/translations';
 import type {
+  DensityMode,
   Language,
+  LayoutOptions,
   LeftTab,
   PageFormat,
   PilotCVData,
   RightTab,
   TemplateId,
 } from './types/pilot';
-import { renderPilotTemplate, syncKnownFieldsFromHtml } from './templates/renderTemplates';
+import {
+  defaultSectionOrderForTemplate,
+  renderPilotTemplate,
+  syncKnownFieldsFromHtml,
+} from './templates/renderTemplates';
 import { analyzeHtmlForAts } from './utils/atsAnalyzer';
 import { downloadHtmlFile, printHtmlToVectorPdf } from './utils/printPdf';
 import { TopBar } from './components/TopBar';
@@ -39,11 +45,21 @@ interface PersistedState {
   htmlCode: string;
   isCustomHtml: boolean;
   activePresetId: string | null;
+  layoutOptions: LayoutOptions;
+}
+
+function defaultLayoutForTemplate(templateId: TemplateId): LayoutOptions {
+  return {
+    density: 'standard',
+    sectionOrder: defaultSectionOrderForTemplate(templateId),
+    hiddenSections: [],
+  };
 }
 
 function loadInitialState(): PersistedState {
   const defaultPreset = PILOT_PRESETS[0];
   const defaultLang: Language = 'en';
+  const defaultLayout = defaultLayoutForTemplate(defaultPreset.recommendedTemplate);
   const fallback: PersistedState = {
     lang: defaultLang,
     pilotData: defaultPreset.data[defaultLang],
@@ -53,10 +69,12 @@ function loadInitialState(): PersistedState {
       defaultPreset.recommendedTemplate,
       defaultPreset.data[defaultLang],
       defaultPreset.recommendedFormat,
-      defaultLang
+      defaultLang,
+      defaultLayout
     ),
     isCustomHtml: false,
     activePresetId: defaultPreset.id,
+    layoutOptions: defaultLayout,
   };
 
   try {
@@ -67,6 +85,14 @@ function loadInitialState(): PersistedState {
       return fallback;
     }
     const lang: Language = parsed.lang === 'es' ? 'es' : 'en';
+    const layoutOptions: LayoutOptions = {
+      density: parsed.layoutOptions?.density ?? 'standard',
+      sectionOrder:
+        parsed.layoutOptions?.sectionOrder && parsed.layoutOptions.sectionOrder.length > 0
+          ? parsed.layoutOptions.sectionOrder
+          : defaultSectionOrderForTemplate(parsed.templateId),
+      hiddenSections: parsed.layoutOptions?.hiddenSections ?? [],
+    };
     return {
       lang,
       pilotData: parsed.pilotData,
@@ -75,6 +101,7 @@ function loadInitialState(): PersistedState {
       htmlCode: parsed.htmlCode,
       isCustomHtml: Boolean(parsed.isCustomHtml),
       activePresetId: parsed.activePresetId ?? null,
+      layoutOptions,
     };
   } catch {
     return fallback;
@@ -91,6 +118,7 @@ export function App() {
   const [htmlCode, setHtmlCode] = useState<string>(initial.htmlCode);
   const [isCustomHtml, setIsCustomHtml] = useState<boolean>(initial.isCustomHtml);
   const [activePresetId, setActivePresetId] = useState<string | null>(initial.activePresetId);
+  const [layoutOptions, setLayoutOptions] = useState<LayoutOptions>(initial.layoutOptions);
 
   const [leftTab, setLeftTab] = useState<LeftTab>('form');
   const [rightTab, setRightTab] = useState<RightTab>('preview');
@@ -139,12 +167,13 @@ export function App() {
         htmlCode,
         isCustomHtml,
         activePresetId,
+        layoutOptions,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [activePresetId, htmlCode, isCustomHtml, lang, pageFormat, pilotData, templateId]);
+  }, [activePresetId, htmlCode, isCustomHtml, lang, layoutOptions, pageFormat, pilotData, templateId]);
 
   // Live ATS validation report
   const atsReport = useMemo(() => analyzeHtmlForAts(htmlCode, lang), [htmlCode, lang]);
@@ -167,12 +196,12 @@ export function App() {
       setLang(nextLang);
 
       if (!isCustomHtml) {
-        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat, nextLang));
+        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat, nextLang, layoutOptions));
       }
 
       showToast(TRANSLATIONS[nextLang].toasts.languageChanged);
     },
-    [activePresetId, isCustomHtml, lang, pageFormat, pilotData, showToast, templateId]
+    [activePresetId, isCustomHtml, lang, layoutOptions, pageFormat, pilotData, showToast, templateId]
   );
 
   const handleFormChange = useCallback(
@@ -180,11 +209,44 @@ export function App() {
       setPilotData(nextData);
       setActivePresetId(null);
       if (!isCustomHtml) {
-        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat, lang));
+        setHtmlCode(renderPilotTemplate(templateId, nextData, pageFormat, lang, layoutOptions));
       }
     },
-    [isCustomHtml, lang, pageFormat, templateId]
+    [isCustomHtml, lang, layoutOptions, pageFormat, templateId]
   );
+
+  const handleLayoutChange = useCallback(
+    (nextLayout: LayoutOptions) => {
+      setLayoutOptions(nextLayout);
+      if (!isCustomHtml) {
+        setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat, lang, nextLayout));
+      }
+    },
+    [isCustomHtml, lang, pageFormat, pilotData, templateId]
+  );
+
+  const handleDensityChange = useCallback(
+    (nextDensity: DensityMode) => {
+      const nextLayout: LayoutOptions = { ...layoutOptions, density: nextDensity };
+      setLayoutOptions(nextLayout);
+      if (!isCustomHtml) {
+        setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat, lang, nextLayout));
+      }
+    },
+    [isCustomHtml, lang, layoutOptions, pageFormat, pilotData, templateId]
+  );
+
+  const handleResetSectionOrder = useCallback(() => {
+    const nextLayout: LayoutOptions = {
+      ...layoutOptions,
+      sectionOrder: defaultSectionOrderForTemplate(templateId),
+      hiddenSections: [],
+    };
+    setLayoutOptions(nextLayout);
+    if (!isCustomHtml) {
+      setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat, lang, nextLayout));
+    }
+  }, [isCustomHtml, lang, layoutOptions, pageFormat, pilotData, templateId]);
 
   const handleHtmlChange = useCallback((nextHtml: string) => {
     setHtmlCode(nextHtml);
@@ -202,29 +264,37 @@ export function App() {
   }, []);
 
   const handleResyncHtmlFromForm = useCallback(() => {
-    setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat, lang));
+    setHtmlCode(renderPilotTemplate(templateId, pilotData, pageFormat, lang, layoutOptions));
     setIsCustomHtml(false);
     showToast(t.toasts.syncedFromForm);
-  }, [lang, pageFormat, pilotData, showToast, t.toasts.syncedFromForm, templateId]);
+  }, [lang, layoutOptions, pageFormat, pilotData, showToast, t.toasts.syncedFromForm, templateId]);
 
   const handleTemplateChange = useCallback(
     (nextTemplateId: TemplateId) => {
       const meta = TEMPLATES.find((tpl) => tpl.id === nextTemplateId);
       const nextFormat = meta?.defaultPageFormat ?? pageFormat;
+      const isDefaultOrder =
+        JSON.stringify(layoutOptions.sectionOrder) ===
+        JSON.stringify(defaultSectionOrderForTemplate(templateId));
+      const nextLayout: LayoutOptions = isDefaultOrder
+        ? { ...layoutOptions, sectionOrder: defaultSectionOrderForTemplate(nextTemplateId) }
+        : layoutOptions;
+
       setTemplateId(nextTemplateId);
       setPageFormat(nextFormat);
-      setHtmlCode(renderPilotTemplate(nextTemplateId, pilotData, nextFormat, lang));
+      setLayoutOptions(nextLayout);
+      setHtmlCode(renderPilotTemplate(nextTemplateId, pilotData, nextFormat, lang, nextLayout));
       setIsCustomHtml(false);
       showToast(t.toasts.templateApplied(meta?.name[lang] ?? nextTemplateId));
     },
-    [lang, pageFormat, pilotData, showToast, t.toasts]
+    [lang, layoutOptions, pageFormat, pilotData, showToast, t.toasts, templateId]
   );
 
   const handlePageFormatChange = useCallback(
     (nextFormat: PageFormat) => {
       setPageFormat(nextFormat);
       if (!isCustomHtml) {
-        setHtmlCode(renderPilotTemplate(templateId, pilotData, nextFormat, lang));
+        setHtmlCode(renderPilotTemplate(templateId, pilotData, nextFormat, lang, layoutOptions));
       } else {
         const cssSize = nextFormat === 'Letter' ? 'letter' : 'A4';
         setHtmlCode((prev) =>
@@ -232,7 +302,7 @@ export function App() {
         );
       }
     },
-    [isCustomHtml, lang, pilotData, templateId]
+    [isCustomHtml, lang, layoutOptions, pilotData, templateId]
   );
 
   const handleLoadPreset = useCallback(
@@ -240,16 +310,19 @@ export function App() {
       const preset = PILOT_PRESETS.find((p) => p.id === presetId);
       if (!preset) return;
       const localizedData = preset.data[lang];
+      const nextLayout = defaultLayoutForTemplate(preset.recommendedTemplate);
       setPilotData(localizedData);
       setActivePresetId(preset.id);
       setTemplateId(preset.recommendedTemplate);
       setPageFormat(preset.recommendedFormat);
+      setLayoutOptions(nextLayout);
       setHtmlCode(
         renderPilotTemplate(
           preset.recommendedTemplate,
           localizedData,
           preset.recommendedFormat,
-          lang
+          lang,
+          nextLayout
         )
       );
       setIsCustomHtml(false);
@@ -422,6 +495,10 @@ export function App() {
               lang={lang}
               data={pilotData}
               onChange={handleFormChange}
+              layoutOptions={layoutOptions}
+              onLayoutChange={handleLayoutChange}
+              onResetSectionOrder={handleResetSectionOrder}
+              onNotify={showToast}
               isCustomHtml={isCustomHtml}
               onResyncHtmlFromForm={handleResyncHtmlFromForm}
             />
@@ -483,7 +560,13 @@ export function App() {
           </div>
 
           {rightTab === 'preview' && (
-            <PreviewPane lang={lang} html={htmlCode} pageFormat={pageFormat} />
+            <PreviewPane
+              lang={lang}
+              html={htmlCode}
+              pageFormat={pageFormat}
+              density={layoutOptions.density}
+              onDensityChange={handleDensityChange}
+            />
           )}
           {rightTab === 'ats' && <AtsInspectorPane lang={lang} report={atsReport} mode="ats" />}
           {rightTab === 'plaintext' && (

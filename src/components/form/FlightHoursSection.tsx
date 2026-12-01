@@ -1,19 +1,28 @@
-import React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import React, { useRef } from 'react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import type { AircraftHours, Language, PilotCVData } from '../../types/pilot';
+import { parseLogbookCsv } from '../../utils/logbookParser';
 import { makeId, removeById, updateById } from './formHelpers';
 
 interface FlightHoursSectionProps {
   lang: Language;
   data: PilotCVData;
   onChange: (next: PilotCVData) => void;
+  onNotify?: (message: string) => void;
 }
 
 type HoursScalarKey = Exclude<keyof PilotCVData['flightHours'], 'breakdown'>;
 
-export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, data, onChange }) => {
+export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({
+  lang,
+  data,
+  onChange,
+  onNotify,
+}) => {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const f = TRANSLATIONS[lang].form;
+  const toasts = TRANSLATIONS[lang].toasts;
   const { flightHours } = data;
 
   const hourFields: Array<{ id: string; key: HoursScalarKey; label: string; placeholder: string }> = [
@@ -37,10 +46,51 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({ lang, da
     onChange({ ...data, flightHours: { ...flightHours, breakdown: nextBreakdown } });
   };
 
+  const handleCsvSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const text = await file.text();
+    const result = parseLogbookCsv(text);
+    if (result.rowsParsed > 0) {
+      onChange({ ...data, flightHours: result.flightHours });
+      onNotify?.(toasts.csvImported(result.rowsParsed, result.flightHours.totalTime));
+    } else {
+      onNotify?.(toasts.csvEmpty);
+    }
+  };
+
   return (
     <div>
-      <h2 className="form-section-title">{f.hoursTitle}</h2>
-      <p className="form-section-desc">{f.hoursDesc}</p>
+      <div className="section-head-row">
+        <div>
+          <h2 className="form-section-title">{f.hoursTitle}</h2>
+          <p className="form-section-desc">{f.hoursDesc}</p>
+        </div>
+        <div className="csv-import-box">
+          <input
+            ref={fileInputRef}
+            id="logbook-csv-input"
+            type="file"
+            accept=".csv,.txt,.tsv"
+            style={{ display: 'none' }}
+            onChange={handleCsvSelect}
+          />
+          <button
+            id="import-logbook-csv-btn"
+            type="button"
+            className="btn btn-secondary btn-sm"
+            aria-describedby="logbook-csv-hint"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={13} aria-hidden="true" />
+            <span>{f.importCsvBtn}</span>
+          </button>
+        </div>
+      </div>
+      <p id="logbook-csv-hint" className="csv-import-hint">
+        {f.importCsvHint}
+      </p>
 
       <div className="field-grid-3">
         {hourFields.map((hf) => (
