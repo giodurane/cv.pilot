@@ -165,16 +165,16 @@ export const PILOT_PRESETS: PilotPreset[] = [
         education: [
           {
             id: 'edu-1',
-            institution: 'Flight Training Europe (FTEJerez) — EASA ATO',
+            institution: 'Centro de Formación Aeronáutica (EASA ATO)',
             program: 'Curso Integrado ATPL(A) + APS MCC',
-            location: 'Jerez de la Frontera, España',
+            location: 'España',
             period: '2018 – 2019',
             details:
               'Media exámenes teóricos ATPL EASA: 95.4% (14 asignaturas a la primera). Todas las pruebas prácticas CPL/ME/IR superadas en primer intento.',
           },
           {
             id: 'edu-2',
-            institution: 'Universidad Politécnica de Madrid (UPM)',
+            institution: 'Universidad — Escuela de Ingeniería Aeroespacial',
             program: 'Grado en Ingeniería Aeroespacial',
             location: 'Madrid, España',
             period: '2013 – 2017',
@@ -276,16 +276,16 @@ export const PILOT_PRESETS: PilotPreset[] = [
         education: [
           {
             id: 'edu-1',
-            institution: 'Flight Training Europe (FTEJerez) — EASA ATO',
+            institution: 'Approved Flight Training Organisation (EASA ATO)',
             program: 'Integrated ATPL(A) + APS MCC',
-            location: 'Jerez de la Frontera, Spain',
+            location: 'Spain',
             period: '2018 – 2019',
             details:
               'EASA ATPL theory average: 95.4% (14/14 first-time pass). All CPL/ME/IR skill tests passed on first attempt.',
           },
           {
             id: 'edu-2',
-            institution: 'Universidad Politécnica de Madrid (UPM)',
+            institution: 'University — School of Aerospace Engineering',
             program: 'B.Eng. in Aerospace Engineering',
             location: 'Madrid, Spain',
             period: '2013 – 2017',
@@ -372,10 +372,10 @@ export const PILOT_PRESETS: PilotPreset[] = [
         experience: [
           {
             id: 'exp-c1',
-            operator: 'AeroClub Barcelona-Sabadell (LELL)',
+            operator: 'Aeroclub de Aviación General (Base Local)',
             role: 'Operaciones de Tierra y Coordinación de Flota (Part-Time)',
             aircraft: 'Flota SEP / MEP',
-            location: 'Sabadell, España',
+            location: 'Barcelona, España',
             startDate: '06/2024',
             endDate: '05/2025',
             highlights: [
@@ -387,7 +387,7 @@ export const PILOT_PRESETS: PilotPreset[] = [
         education: [
           {
             id: 'edu-c1',
-            institution: 'BAA Training / EASA Approved Training Organisation',
+            institution: 'Centro de Simulación Aprobado (EASA ATO)',
             program: 'APS MCC (Airline Pilot Standard Multi-Crew Cooperation) — Airbus A320',
             location: 'Barcelona, España',
             period: '09/2026 – 10/2026',
@@ -396,9 +396,9 @@ export const PILOT_PRESETS: PilotPreset[] = [
           },
           {
             id: 'edu-c2',
-            institution: 'European Flyers — EASA ATO',
+            institution: 'Escuela de Vuelo Aprobada (EASA ATO)',
             program: 'Programa Integrado ATPL(A) — CPL(A) / ME-IR / PBN / Advanced UPRT',
-            location: 'Madrid (LECU), España',
+            location: 'España',
             period: '09/2024 – 08/2026',
             details:
               'Media teórica ATPL(A): 96.2% (13/13 asignaturas al primer intento). CPL, ME e IR aprobados en primera convocatoria.',
@@ -469,10 +469,10 @@ export const PILOT_PRESETS: PilotPreset[] = [
         experience: [
           {
             id: 'exp-c1',
-            operator: 'AeroClub Barcelona-Sabadell (LELL)',
+            operator: 'General Aviation Flight Club (Local Base)',
             role: 'Flight Operations & Fleet Coordinator (Part-Time)',
             aircraft: 'SEP / MEP Fleet',
-            location: 'Sabadell, Spain',
+            location: 'Barcelona, Spain',
             startDate: '06/2024',
             endDate: '05/2025',
             highlights: [
@@ -484,7 +484,7 @@ export const PILOT_PRESETS: PilotPreset[] = [
         education: [
           {
             id: 'edu-c1',
-            institution: 'BAA Training / EASA Approved Training Organisation',
+            institution: 'Approved Simulator Training Centre (EASA ATO)',
             program: 'APS MCC (Airline Pilot Standard Multi-Crew Cooperation) — Airbus A320',
             location: 'Barcelona, Spain',
             period: '09/2026 – 10/2026',
@@ -493,9 +493,9 @@ export const PILOT_PRESETS: PilotPreset[] = [
           },
           {
             id: 'edu-c2',
-            institution: 'European Flyers — EASA ATO',
+            institution: 'Approved Flight Academy (EASA ATO)',
             program: 'Integrated ATPL(A) — CPL(A) / ME-IR / PBN / Advanced UPRT',
-            location: 'Madrid (LECU), Spain',
+            location: 'Spain',
             period: '09/2024 – 08/2026',
             details:
               'ATPL(A) theory average: 96.2% (13/13 first-time pass). CPL, ME, and IR skill tests passed on first attempt.',
@@ -610,9 +610,9 @@ export const PILOT_PRESETS: PilotPreset[] = [
         education: [
           {
             id: 'edu-f1',
-            institution: 'Embry-Riddle Aeronautical University',
+            institution: 'Universidad de Ciencias Aeronáuticas',
             program: 'B.S. in Aeronautical Science (Magna Cum Laude)',
-            location: 'Daytona Beach, FL',
+            location: 'Florida, EE. UU.',
             period: '2014 – 2018',
             details: 'Minor en Seguridad Aeronáutica. GPA: 3.85/4.0.',
           },
@@ -710,9 +710,9 @@ export const PILOT_PRESETS: PilotPreset[] = [
         education: [
           {
             id: 'edu-f1',
-            institution: 'Embry-Riddle Aeronautical University',
+            institution: 'Aeronautical Science University',
             program: 'B.S. in Aeronautical Science (Magna Cum Laude)',
-            location: 'Daytona Beach, FL',
+            location: 'Florida, USA',
             period: '2014 – 2018',
             details: 'Minor in Aviation Safety. GPA: 3.85/4.0.',
           },

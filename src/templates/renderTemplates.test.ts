@@ -24,6 +24,16 @@ describe('renderPilotTemplate', () => {
     }
   });
 
+  it('uses generic training center names in presets without referencing specific flight schools', () => {
+    const brandedSchools = /FTEJerez|Flight Training Europe|BAA Training|European Flyers|Embry-Riddle|Politécnica/i;
+    for (const preset of PILOT_PRESETS) {
+      for (const lang of ['en', 'es'] as const) {
+        const serialized = JSON.stringify(preset.data[lang].education);
+        expect(serialized).not.toMatch(brandedSchools);
+      }
+    }
+  });
+
   it('sets the @page size rule according to A4 or Letter page format', () => {
     const data = PILOT_PRESETS[0].data.en;
     const a4 = renderPilotTemplate('easa-classic', data, 'A4', 'en');
