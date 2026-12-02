@@ -230,6 +230,10 @@ export interface AppStrings {
     csvImported: (rows: number, totalHours: string) => string;
     csvEmpty: string;
   };
+  footer: {
+    developedBy: string;
+    licenseLabel: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, AppStrings> = {
@@ -482,6 +486,10 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
         `Logbook importado: ${rows} vuelos (${totalHours} h totales)`,
       csvEmpty: 'No se detectaron columnas de horas válidas en el archivo CSV',
     },
+    footer: {
+      developedBy: 'Desarrollado por Giovanny Durán',
+      licenseLabel: 'Licencia GPL-3.0',
+    },
   },
   en: {
     brandSub: 'Aviation ATS CV Studio',
@@ -731,6 +739,10 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       csvImported: (rows, totalHours) =>
         `Logbook imported: ${rows} flights (${totalHours} total hrs)`,
       csvEmpty: 'No valid flight hour columns were found in the CSV file',
+    },
+    footer: {
+      developedBy: 'Developed by Giovanny Durán',
+      licenseLabel: 'GPL-3.0 License',
     },
   },
 };

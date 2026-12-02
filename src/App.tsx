@@ -511,6 +511,27 @@ export function App() {
               onResyncFromForm={handleResyncHtmlFromForm}
             />
           )}
+
+          <footer className="pane-footer">
+            <span>
+              {t.footer.developedBy} (
+              <a
+                href="https://github.com/giodurane"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                @giodurane
+              </a>
+              )
+            </span>
+            <a
+              href="https://github.com/giodurane/cv.pilot/blob/main/LICENSE"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t.footer.licenseLabel}
+            </a>
+          </footer>
         </section>
 
         {/* RIGHT PANE: LIVE PREVIEW + ATS VALIDATOR + PLAIN TEXT VIEW */}
