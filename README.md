@@ -46,3 +46,10 @@ npm run build
 npm run lint
 npm run preview
 ```
+
+## Autoría y Licencia
+
+Desarrollado por Giovanny Durán ([@giodurane](https://github.com/giodurane)).
+
+Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la GNU General Public License v3.0 (GPL-3.0) publicada por la Free Software Foundation. Consulta el archivo [LICENSE](https://github.com/giodurane/cv.pilot/blob/main/LICENSE) para más detalles.
+
