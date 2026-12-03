@@ -4,6 +4,7 @@ import {
   ChevronUp,
   Download,
   FileUp,
+  FolderKanban,
   Globe,
   Plane,
   Printer,
@@ -13,11 +14,15 @@ import {
 } from 'lucide-react';
 import { PILOT_PRESETS, TEMPLATES } from '../data/presets';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { AtsReport, Language, PageFormat, TemplateId } from '../types/pilot';
+import type { AtsReport, DocumentMode, Language, PageFormat, TemplateId } from '../types/pilot';
 
 interface TopBarProps {
   lang: Language;
   onLangChange: (lang: Language) => void;
+  activeProfileName: string;
+  onOpenProfileManager: () => void;
+  documentMode: DocumentMode;
+  onDocumentModeChange: (mode: DocumentMode) => void;
   templateId: TemplateId;
   onTemplateChange: (id: TemplateId) => void;
   pageFormat: PageFormat;
@@ -85,25 +90,29 @@ const PresetSelect: React.FC<{
 const PageFormatToggle: React.FC<{
   idPrefix: string;
   ariaLabel: string;
+  a4Title: string;
+  letterTitle: string;
   pageFormat: PageFormat;
   onChange: (format: PageFormat) => void;
-}> = ({ idPrefix, ariaLabel, pageFormat, onChange }) => (
+}> = ({ idPrefix, ariaLabel, a4Title, letterTitle, pageFormat, onChange }) => (
   <div className="segmented" role="group" aria-label={ariaLabel}>
     <button
       id={`${idPrefix}-a4-btn`}
       type="button"
+      aria-pressed={pageFormat === 'A4'}
       className={`segmented-btn ${pageFormat === 'A4' ? 'active' : ''}`}
       onClick={() => onChange('A4')}
-      title="A4 (210 × 297 mm — EASA / International)"
+      title={a4Title}
     >
       A4
     </button>
     <button
       id={`${idPrefix}-letter-btn`}
       type="button"
+      aria-pressed={pageFormat === 'Letter'}
       className={`segmented-btn ${pageFormat === 'Letter' ? 'active' : ''}`}
       onClick={() => onChange('Letter')}
-      title="US Letter (8.5 × 11 in — FAA / North America)"
+      title={letterTitle}
     >
       Letter
     </button>
@@ -122,6 +131,7 @@ const LanguageToggle: React.FC<{
     <button
       id={`${idPrefix}-en-btn`}
       type="button"
+      aria-pressed={lang === 'en'}
       className={`segmented-btn ${lang === 'en' ? 'active' : ''}`}
       onClick={() => onChange('en')}
       title="English"
@@ -132,6 +142,7 @@ const LanguageToggle: React.FC<{
     <button
       id={`${idPrefix}-es-btn`}
       type="button"
+      aria-pressed={lang === 'es'}
       className={`segmented-btn ${lang === 'es' ? 'active' : ''}`}
       onClick={() => onChange('es')}
       title="Español"
@@ -141,9 +152,43 @@ const LanguageToggle: React.FC<{
   </div>
 );
 
+const DocumentModeToggle: React.FC<{
+  idPrefix: string;
+  ariaLabel: string;
+  cvLabel: string;
+  coverLetterLabel: string;
+  documentMode: DocumentMode;
+  onChange: (mode: DocumentMode) => void;
+}> = ({ idPrefix, ariaLabel, cvLabel, coverLetterLabel, documentMode, onChange }) => (
+  <div className="segmented doc-mode-segmented" role="group" aria-label={ariaLabel}>
+    <button
+      id={`${idPrefix}-cv-btn`}
+      type="button"
+      aria-pressed={documentMode === 'cv'}
+      className={`segmented-btn ${documentMode === 'cv' ? 'active' : ''}`}
+      onClick={() => onChange('cv')}
+    >
+      {cvLabel}
+    </button>
+    <button
+      id={`${idPrefix}-cover-letter-btn`}
+      type="button"
+      aria-pressed={documentMode === 'cover-letter'}
+      className={`segmented-btn ${documentMode === 'cover-letter' ? 'active' : ''}`}
+      onClick={() => onChange('cover-letter')}
+    >
+      {coverLetterLabel}
+    </button>
+  </div>
+);
+
 export const TopBar: React.FC<TopBarProps> = ({
   lang,
   onLangChange,
+  activeProfileName,
+  onOpenProfileManager,
+  documentMode,
+  onDocumentModeChange,
   templateId,
   onTemplateChange,
   pageFormat,
@@ -189,7 +234,29 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           </div>
 
+          <button
+            id="profile-manager-btn"
+            type="button"
+            aria-haspopup="dialog"
+            className="btn btn-secondary profile-trigger-btn"
+            onClick={onOpenProfileManager}
+            title={t.topbar.profilesTitle}
+          >
+            <FolderKanban size={14} aria-hidden="true" />
+            <span className="profile-trigger-name">{activeProfileName}</span>
+            <ChevronDown size={13} aria-hidden="true" />
+          </button>
+
           <div className="desktop-controls">
+            <DocumentModeToggle
+              idPrefix="doc-mode"
+              ariaLabel={t.topbar.docModeAria}
+              cvLabel={t.topbar.docModeCv}
+              coverLetterLabel={t.topbar.docModeCoverLetter}
+              documentMode={documentMode}
+              onChange={onDocumentModeChange}
+            />
+
             <div className="control-group">
               <label htmlFor="template-select" className="control-label">
                 {t.topbar.template}
@@ -229,6 +296,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <PageFormatToggle
               idPrefix="format"
               ariaLabel={t.topbar.pageFormatAria}
+              a4Title={t.topbar.formatA4Title}
+              letterTitle={t.topbar.formatLetterTitle}
               pageFormat={pageFormat}
               onChange={onPageFormatChange}
             />
@@ -338,9 +407,22 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           <div className="mobile-drawer-actions">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <DocumentModeToggle
+                idPrefix="mobile-doc-mode"
+                ariaLabel={t.topbar.docModeAria}
+                cvLabel={t.topbar.docModeCv}
+                coverLetterLabel={t.topbar.docModeCoverLetter}
+                documentMode={documentMode}
+                onChange={(mode) => {
+                  onDocumentModeChange(mode);
+                  setMobileMenuOpen(false);
+                }}
+              />
               <PageFormatToggle
                 idPrefix="mobile-format"
                 ariaLabel={t.topbar.pageFormatAria}
+                a4Title={t.topbar.formatA4Title}
+                letterTitle={t.topbar.formatLetterTitle}
                 pageFormat={pageFormat}
                 onChange={onPageFormatChange}
               />
@@ -353,7 +435,19 @@ export const TopBar: React.FC<TopBarProps> = ({
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button
+                id="mobile-profile-manager-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenProfileManager();
+                }}
+              >
+                <FolderKanban size={13} />
+                <span>{t.topbar.profilesBtn}</span>
+              </button>
               <button
                 id="mobile-import-html-btn"
                 type="button"

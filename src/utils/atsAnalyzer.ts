@@ -81,7 +81,21 @@ const AVIATION_KEYWORDS: Array<{ label: Record<Language, string>; pattern: RegEx
   },
 ];
 
-const IGNORED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'SVG', 'CANVAS', 'IMG', 'IFRAME', 'HEAD']);
+const IGNORED_TAGS = new Set([
+  'SCRIPT',
+  'STYLE',
+  'NOSCRIPT',
+  'SVG',
+  'CANVAS',
+  'IMG',
+  'IFRAME',
+  'HEAD',
+  'TEMPLATE',
+  'VIDEO',
+  'AUDIO',
+  'OBJECT',
+  'EMBED',
+]);
 const SPACED_SECTION_TAGS = new Set(['H1', 'H2', 'SECTION', 'TABLE']);
 
 const BLOCK_TAGS = new Set([
@@ -144,8 +158,20 @@ export function extractAtsPlainText(doc: Document): string {
     currentLine += (currentLine && !currentLine.endsWith(' ') ? ' ' : '') + trimmed;
   };
 
+  const collectCellText = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent ?? '';
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const childEl = node as Element;
+    const childTag = childEl.tagName.toUpperCase();
+    if (IGNORED_TAGS.has(childTag)) return '';
+    if (childTag === 'BR') return ' ';
+    return Array.from(childEl.childNodes).map(collectCellText).join('');
+  };
+
   const appendCell = (el: Element) => {
-    const cellText = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const cellText = collectCellText(el).replace(/\s+/g, ' ').trim();
     if (cellText) currentLine += (currentLine ? ' | ' : '') + cellText;
   };
 
@@ -178,6 +204,9 @@ export function extractAtsPlainText(doc: Document): string {
     }
 
     if (isBlock) {
+      if (tag === 'LI' && currentLine.trim() === '-') {
+        currentLine = '';
+      }
       flushLine();
       if (SPACED_SECTION_TAGS.has(tag) && lines.length > 0 && lines[lines.length - 1] !== '') {
         lines.push('');
@@ -519,12 +548,26 @@ function checkHeadings(doc: Document, lang: Language): AtsCheckItem {
   };
 }
 
+export function hasPhoneNumber(text: string): boolean {
+  const candidates = text.match(/(?:\+?\d[\d\s().-]{7,}\d)/g);
+  if (!candidates) return false;
+  return candidates.some((candidate) => {
+    const trimmed = candidate.trim();
+    if (/^\d{4}\s*[-–—]\s*\d{4}$/.test(trimmed)) return false;
+    if (/^\d{4}[-/]\d{2}[-/]\d{2}$/.test(trimmed) || /^\d{2}[-/]\d{2}[-/]\d{4}$/.test(trimmed)) {
+      return false;
+    }
+    const digitCount = trimmed.replace(/\D/g, '').length;
+    return digitCount >= 7 && digitCount <= 15;
+  });
+}
+
 function checkContact(extractedText: string, lang: Language): AtsCheckItem {
   const missing: string[] = [];
   if (!/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(extractedText)) {
     missing.push('email');
   }
-  if (!/(?:\+?\d[\d\s().-]{7,}\d)/.test(extractedText)) {
+  if (!hasPhoneNumber(extractedText)) {
     missing.push(pick(lang, 'phone number', 'teléfono'));
   }
 

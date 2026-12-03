@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { DensityMode, Language, PageFormat } from '../types/pilot';
+import type { DensityMode, DocumentMode, Language, PageFormat } from '../types/pilot';
 import { buildPrintableHtml } from '../utils/printPdf';
 
 interface PreviewPaneProps {
@@ -10,6 +10,7 @@ interface PreviewPaneProps {
   pageFormat: PageFormat;
   density: DensityMode;
   onDensityChange: (density: DensityMode) => void;
+  documentMode?: DocumentMode;
 }
 
 // Exact CSS pixel equivalents at 96 DPI:
@@ -26,6 +27,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({
   pageFormat,
   density,
   onDensityChange,
+  documentMode = 'cv',
 }) => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
@@ -100,7 +102,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({
           <span className={`page-metric mono ${pageCount > 1 ? 'multi' : ''}`}>
             {pageCount === 1 ? t.onePage : t.pages(pageCount)}
           </span>
-          {pageCount > 1 && density !== 'compact' && (
+          {documentMode === 'cv' && pageCount > 1 && density !== 'compact' && (
             <button
               id="fit-one-page-btn"
               type="button"
@@ -115,20 +117,22 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({
         </div>
 
         <div className="preview-toolbar">
-          <div className="segmented preview-density-segmented" role="group" aria-label={t.fitOnePageTitle}>
-            {densityOptions.map((opt) => (
-              <button
-                key={opt.id}
-                id={`preview-density-${opt.id}`}
-                type="button"
-                aria-pressed={density === opt.id}
-                className={`segmented-btn ${density === opt.id ? 'active' : ''}`}
-                onClick={() => onDensityChange(opt.id)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          {documentMode === 'cv' && (
+            <div className="segmented preview-density-segmented" role="group" aria-label={t.fitOnePageTitle}>
+              {densityOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  id={`preview-density-${opt.id}`}
+                  type="button"
+                  aria-pressed={density === opt.id}
+                  className={`segmented-btn ${density === opt.id ? 'active' : ''}`}
+                  onClick={() => onDensityChange(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="zoom-control">
             <button

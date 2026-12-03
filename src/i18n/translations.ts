@@ -8,6 +8,8 @@ export interface AppStrings {
     loadSamplePlaceholder: string;
     chooseProfile: string;
     pageFormatAria: string;
+    formatA4Title: string;
+    formatLetterTitle: string;
     languageAria: string;
     atsTooltip: string;
     import: string;
@@ -20,12 +22,18 @@ export interface AppStrings {
     mobileTemplateLabel: string;
     mobilePresetLabel: string;
     mobileLanguageLabel: string;
+    docModeAria: string;
+    docModeCv: string;
+    docModeCoverLetter: string;
+    profilesBtn: string;
+    profilesTitle: string;
   };
   tabs: {
     preview: string;
     previewFull: string;
     form: string;
     formFull: string;
+    coverLetterFormFull: string;
     html: string;
     htmlFull: string;
     ats: string;
@@ -34,6 +42,8 @@ export interface AppStrings {
     plaintextFull: string;
     synced: string;
     customHtml: string;
+    leftPaneAria: string;
+    rightPaneAria: string;
   };
   form: {
     customHtmlNotice: string;
@@ -182,18 +192,70 @@ export interface AppStrings {
     categories: Record<AtsCheckCategory, string>;
     plaintextTitle: string;
     plaintextDesc: string;
+    plaintextDescCoverLetter: string;
     words: string;
     chars: string;
     copied: string;
     copyText: string;
     emptyPlaintext: string;
     heroDesc: string;
+    heroDescCoverLetter: string;
     errors: string;
     warnings: string;
     passed: string;
     recommendation: string;
     keywordsTitle: (found: number, total: number) => string;
     missingPrefix: string;
+  };
+  profiles: {
+    title: string;
+    subtitle: string;
+    close: string;
+    activeBadge: string;
+    newProfilePlaceholder: string;
+    createBtn: string;
+    seedLabel: string;
+    seedCurrent: string;
+    seedBlank: string;
+    switchBtn: string;
+    duplicateBtn: string;
+    renameBtn: string;
+    saveRenameBtn: string;
+    cancelRenameBtn: string;
+    deleteBtn: string;
+    deleteDisabledTitle: string;
+    exportProfileBtn: string;
+    copySuffix: string;
+    updatedAtLabel: string;
+    backupTitle: string;
+    backupDesc: string;
+    exportWorkspaceBtn: string;
+    importModeLabel: string;
+    importMerge: string;
+    importReplace: string;
+    importWorkspaceBtn: string;
+    defaultNewProfileName: string;
+  };
+  coverLetter: {
+    title: string;
+    desc: string;
+    generateFromProfileBtn: string;
+    generateFromProfileTitle: string;
+    recipientName: string;
+    companyName: string;
+    roleTitle: string;
+    location: string;
+    date: string;
+    subject: string;
+    salutation: string;
+    opening: string;
+    openingPlaceholder: string;
+    body: string;
+    bodyPlaceholder: string;
+    closing: string;
+    signature: string;
+    targetKeywords: string;
+    targetKeywordsHint: string;
   };
   printModal: {
     title: string;
@@ -229,10 +291,31 @@ export interface AppStrings {
     languageChanged: string;
     csvImported: (rows: number, totalHours: string) => string;
     csvEmpty: string;
+    profileSwitched: (name: string) => string;
+    profileCreated: (name: string) => string;
+    profileDuplicated: (name: string) => string;
+    profileRenamed: (name: string) => string;
+    profileDeleted: (name: string) => string;
+    cannotDeleteLastProfile: string;
+    coverLetterGenerated: string;
+    jsonExported: string;
+    jsonImported: (count: number, mode: 'merge' | 'replace') => string;
+    jsonImportInvalidJson: string;
+    jsonImportInvalidSchema: string;
+    jsonImportEmptyProfiles: string;
   };
   footer: {
     developedBy: string;
     licenseLabel: string;
+  };
+  exportNames: {
+    coverLetterPdfWithName: (name: string) => string;
+    coverLetterPdfDefault: string;
+    cvPdfWithName: (name: string) => string;
+    cvPdfDefault: string;
+    coverLetterHtmlSlug: string;
+    coverLetterHtmlDefault: string;
+    cvHtmlDefault: string;
   };
 }
 
@@ -245,6 +328,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       loadSamplePlaceholder: 'Cargar perfil piloto...',
       chooseProfile: 'Elegir perfil...',
       pageFormatAria: 'Formato de página',
+      formatA4Title: 'A4 (210 × 297 mm — EASA / Internacional)',
+      formatLetterTitle: 'US Letter (8.5 × 11 in — FAA / Norteamérica)',
       languageAria: 'Idioma de la aplicación y plantillas',
       atsTooltip: 'Abrir diagnóstico completo de compatibilidad ATS',
       import: 'Importar',
@@ -257,12 +342,18 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       mobileTemplateLabel: 'Plantilla ATS',
       mobilePresetLabel: 'Cargar perfil ejemplo',
       mobileLanguageLabel: 'Idioma',
+      docModeAria: 'Modo de documento',
+      docModeCv: 'CV',
+      docModeCoverLetter: 'Carta',
+      profilesBtn: 'Perfiles',
+      profilesTitle: 'Gestionar perfiles guardados y copias .json',
     },
     tabs: {
       preview: 'Vista Previa',
       previewFull: 'Vista Previa PDF',
       form: 'Formulario',
       formFull: 'Formulario Piloto',
+      coverLetterFormFull: 'Carta de Presentación',
       html: 'HTML',
       htmlFull: 'Editor HTML',
       ats: 'ATS',
@@ -271,6 +362,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       plaintextFull: 'Así lo lee un ATS',
       synced: 'Sincronizado',
       customHtml: 'HTML personalizado',
+      leftPaneAria: 'Panel de edición',
+      rightPaneAria: 'Panel de vista previa y ATS',
     },
     form: {
       customHtmlNotice:
@@ -435,6 +528,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       plaintextTitle: 'Simulación exacta de lectura ATS',
       plaintextDesc:
         'Así extrae el texto un parser automático en orden DOM estricto (sin estilos CSS, imágenes ni pseudo-elementos).',
+      plaintextDescCoverLetter:
+        'Así extrae un parser ATS el texto de tu carta de presentación en orden DOM estricto.',
       words: 'palabras',
       chars: 'car.',
       copied: 'Copiado',
@@ -442,12 +537,70 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       emptyPlaintext: '(El documento HTML no contiene texto extraíble todavía)',
       heroDesc:
         'Análisis en vivo del HTML actual: detecta tablas complejas, columnas conflictivas, imágenes/SVG, tipografías no estándar y cobertura de datos clave para pilotos.',
+      heroDescCoverLetter:
+        'Análisis en vivo de tu carta de presentación ATS: verifica estructura formal, longitud óptima de 1 página, datos de contacto y alineación con palabras clave objetivo.',
       errors: 'errores',
       warnings: 'avisos',
       passed: 'aprobados',
       recommendation: 'Recomendación:',
       keywordsTitle: (found, total) => `Palabras Clave Aeronáuticas Detectadas (${found}/${total})`,
       missingPrefix: 'Falta:',
+    },
+    profiles: {
+      title: 'Perfiles Guardados y Copias',
+      subtitle:
+        'Crea versiones de CV adaptadas a cada aerolínea o flota, o exporta/importa copias en .json.',
+      close: 'Cerrar',
+      activeBadge: 'Activo',
+      newProfilePlaceholder: 'Nombre del perfil (ej. Iberia A320 FO)',
+      createBtn: 'Nuevo Perfil',
+      seedLabel: 'Base inicial',
+      seedCurrent: 'Clonar perfil activo actual',
+      seedBlank: 'Perfil predeterminado limpio',
+      switchBtn: 'Activar',
+      duplicateBtn: 'Duplicar',
+      renameBtn: 'Renombrar',
+      saveRenameBtn: 'Guardar',
+      cancelRenameBtn: 'Cancelar',
+      deleteBtn: 'Eliminar',
+      deleteDisabledTitle: 'Debe quedar al menos un perfil',
+      exportProfileBtn: 'Exportar Perfil (.json)',
+      copySuffix: ' (Copia)',
+      updatedAtLabel: 'Actualizado',
+      backupTitle: 'Copia de Seguridad (.json)',
+      backupDesc:
+        'Exporta todos tus perfiles en un archivo .json portable o restaura desde una copia.',
+      exportWorkspaceBtn: 'Exportar Todo (.json)',
+      importModeLabel: 'Modo de importación',
+      importMerge: 'Combinar (añadir a los actuales)',
+      importReplace: 'Reemplazar espacio de trabajo',
+      importWorkspaceBtn: 'Importar .json',
+      defaultNewProfileName: 'Nuevo Perfil',
+    },
+    coverLetter: {
+      title: 'Carta de Presentación ATS',
+      desc: 'Adapta tu carta a la aerolínea y oferta. Los datos de cabecera y licencia se sincronizan desde tu perfil de piloto activo.',
+      generateFromProfileBtn: 'Generar desde Perfil',
+      generateFromProfileTitle:
+        'Rellenar una carta ATS limpia usando los datos de tu perfil de piloto activo',
+      recipientName: 'Destinatario / Equipo de Selección',
+      companyName: 'Aerolínea / Empresa',
+      roleTitle: 'Puesto / Flota Objetivo',
+      location: 'Ciudad / Base',
+      date: 'Fecha',
+      subject: 'Asunto',
+      salutation: 'Saludo inicial',
+      opening: 'Párrafo de apertura',
+      openingPlaceholder:
+        'Indica el puesto al que aplicas, tu licencia/habilitaciones y horas totales...',
+      body: 'Cuerpo de la carta',
+      bodyPlaceholder:
+        'Destaca experiencia operacional, CRM/TEM, cumplimiento SOP y cultura de seguridad (separa párrafos con línea en blanco)...',
+      closing: 'Párrafo de cierre',
+      signature: 'Nombre en la firma',
+      targetKeywords: 'Palabras Clave ATS Objetivo (separadas por coma)',
+      targetKeywordsHint:
+        'El Validador ATS las usa para medir la alineación con la oferta (ej. A320, ATPL, CRM, TEM, SOP, PBN).',
     },
     printModal: {
       title: 'Exportar PDF Vectorial 100% ATS',
@@ -485,10 +638,32 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       csvImported: (rows, totalHours) =>
         `Logbook importado: ${rows} vuelos (${totalHours} h totales)`,
       csvEmpty: 'No se detectaron columnas de horas válidas en el archivo CSV',
+      profileSwitched: (name) => `Perfil activo: ${name}`,
+      profileCreated: (name) => `Perfil creado: ${name}`,
+      profileDuplicated: (name) => `Perfil duplicado: ${name}`,
+      profileRenamed: (name) => `Perfil renombrado: ${name}`,
+      profileDeleted: (name) => `Perfil eliminado: ${name}`,
+      cannotDeleteLastProfile: 'Debe permanecer al menos un perfil en el espacio de trabajo',
+      coverLetterGenerated: 'Carta de presentación generada desde el perfil activo',
+      jsonExported: 'Copia de seguridad .json exportada',
+      jsonImported: (count, mode) =>
+        `Copia .json importada: ${count} perfil(es) (${mode === 'merge' ? 'combinados' : 'reemplazados'})`,
+      jsonImportInvalidJson: 'Error al importar: el archivo no contiene JSON válido',
+      jsonImportInvalidSchema: 'Error al importar: formato de copia cv.pilot no válido',
+      jsonImportEmptyProfiles: 'Error al importar: la copia no contiene perfiles',
     },
     footer: {
       developedBy: 'Desarrollado por Giovanny Durán',
       licenseLabel: 'Licencia GPL-3.0',
+    },
+    exportNames: {
+      coverLetterPdfWithName: (name) => `${name} - Carta de Presentación ATS`,
+      coverLetterPdfDefault: 'Carta de Presentación Piloto ATS',
+      cvPdfWithName: (name) => `${name} - CV Piloto ATS`,
+      cvPdfDefault: 'CV Piloto ATS',
+      coverLetterHtmlSlug: 'carta-presentacion',
+      coverLetterHtmlDefault: 'carta-piloto-ats',
+      cvHtmlDefault: 'cv-piloto-ats',
     },
   },
   en: {
@@ -499,6 +674,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       loadSamplePlaceholder: 'Load pilot profile...',
       chooseProfile: 'Choose profile...',
       pageFormatAria: 'Page format',
+      formatA4Title: 'A4 (210 × 297 mm — EASA / International)',
+      formatLetterTitle: 'US Letter (8.5 × 11 in — FAA / North America)',
       languageAria: 'Application and template language',
       atsTooltip: 'Open full ATS compatibility report',
       import: 'Import',
@@ -511,12 +688,18 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       mobileTemplateLabel: 'ATS Template',
       mobilePresetLabel: 'Load sample profile',
       mobileLanguageLabel: 'Language',
+      docModeAria: 'Document mode',
+      docModeCv: 'CV',
+      docModeCoverLetter: 'Cover Letter',
+      profilesBtn: 'Profiles',
+      profilesTitle: 'Manage saved CV profiles & .json backups',
     },
     tabs: {
       preview: 'Preview',
       previewFull: 'PDF Preview',
       form: 'Form',
       formFull: 'Pilot Form',
+      coverLetterFormFull: 'Cover Letter',
       html: 'HTML',
       htmlFull: 'HTML Editor',
       ats: 'ATS',
@@ -525,6 +708,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       plaintextFull: 'ATS Plain Text',
       synced: 'Synced',
       customHtml: 'Custom HTML',
+      leftPaneAria: 'Editor panel',
+      rightPaneAria: 'Preview and ATS panel',
     },
     form: {
       customHtmlNotice:
@@ -689,6 +874,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       plaintextTitle: 'Exact ATS Reading Simulation',
       plaintextDesc:
         'This is how an automated parser extracts text in strict DOM order (without CSS, images, or pseudo-elements).',
+      plaintextDescCoverLetter:
+        'This is how an automated ATS parser extracts your cover letter text in strict DOM order.',
       words: 'words',
       chars: 'chars',
       copied: 'Copied',
@@ -696,12 +883,69 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       emptyPlaintext: '(The HTML document does not contain extractable text yet)',
       heroDesc:
         'Live analysis of your current HTML: checks complex tables, conflicting columns, images/SVGs, non-standard fonts, and essential pilot recruiting data.',
+      heroDescCoverLetter:
+        'Live analysis of your ATS cover letter: checks formal letter structure, ideal 1-page length, parseable contact details, and target job-posting keyword alignment.',
       errors: 'errors',
       warnings: 'warnings',
       passed: 'passed',
       recommendation: 'Recommendation:',
       keywordsTitle: (found, total) => `Detected Aviation Keywords (${found}/${total})`,
       missingPrefix: 'Missing:',
+    },
+    profiles: {
+      title: 'Saved Profiles & Backups',
+      subtitle:
+        'Create tailored CV versions for different airlines or fleets, or export/import .json backups.',
+      close: 'Close',
+      activeBadge: 'Active',
+      newProfilePlaceholder: 'Profile name (e.g. Delta B737 FO)',
+      createBtn: 'New Profile',
+      seedLabel: 'Starting base',
+      seedCurrent: 'Clone active profile',
+      seedBlank: 'Clean default profile',
+      switchBtn: 'Switch',
+      duplicateBtn: 'Duplicate',
+      renameBtn: 'Rename',
+      saveRenameBtn: 'Save',
+      cancelRenameBtn: 'Cancel',
+      deleteBtn: 'Delete',
+      deleteDisabledTitle: 'At least one profile must remain',
+      exportProfileBtn: 'Export Profile (.json)',
+      copySuffix: ' (Copy)',
+      updatedAtLabel: 'Updated',
+      backupTitle: 'Workspace Backup (.json)',
+      backupDesc: 'Export all profiles as a portable .json file or restore from a backup.',
+      exportWorkspaceBtn: 'Export All (.json)',
+      importModeLabel: 'Import mode',
+      importMerge: 'Merge (add to existing)',
+      importReplace: 'Replace workspace',
+      importWorkspaceBtn: 'Import .json',
+      defaultNewProfileName: 'New Profile',
+    },
+    coverLetter: {
+      title: 'ATS Cover Letter',
+      desc: 'Tailor your cover letter to the airline and job posting. Header contact details and license summary sync from your active pilot profile.',
+      generateFromProfileBtn: 'Generate from Profile',
+      generateFromProfileTitle:
+        'Pre-fill a clean ATS cover letter using your active pilot profile data',
+      recipientName: 'Recipient / Hiring Team',
+      companyName: 'Airline / Company',
+      roleTitle: 'Target Position / Fleet',
+      location: 'City / Base',
+      date: 'Date',
+      subject: 'Subject Line',
+      salutation: 'Salutation',
+      opening: 'Opening Paragraph',
+      openingPlaceholder:
+        'State the role applied for, license/ratings, and total flight hours...',
+      body: 'Body Paragraphs',
+      bodyPlaceholder:
+        'Highlight operational experience, CRM/TEM, SOP adherence, and safety culture (separate paragraphs with a blank line)...',
+      closing: 'Closing Paragraph',
+      signature: 'Signature Name',
+      targetKeywords: 'Target ATS Keywords (comma-separated)',
+      targetKeywordsHint:
+        'Used by the ATS Validator to score job-posting alignment (e.g. A320, ATPL, CRM, TEM, SOP, PBN).',
     },
     printModal: {
       title: 'Export 100% ATS Vector PDF',
@@ -739,10 +983,32 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       csvImported: (rows, totalHours) =>
         `Logbook imported: ${rows} flights (${totalHours} total hrs)`,
       csvEmpty: 'No valid flight hour columns were found in the CSV file',
+      profileSwitched: (name) => `Switched to profile: ${name}`,
+      profileCreated: (name) => `Profile created: ${name}`,
+      profileDuplicated: (name) => `Profile duplicated: ${name}`,
+      profileRenamed: (name) => `Profile renamed: ${name}`,
+      profileDeleted: (name) => `Profile deleted: ${name}`,
+      cannotDeleteLastProfile: 'At least one profile must remain in the workspace',
+      coverLetterGenerated: 'Cover letter generated from active profile',
+      jsonExported: '.json backup exported',
+      jsonImported: (count, mode) =>
+        `.json backup imported: ${count} profile(s) (${mode === 'merge' ? 'merged' : 'replaced'})`,
+      jsonImportInvalidJson: 'Import failed: file is not valid JSON',
+      jsonImportInvalidSchema: 'Import failed: invalid cv.pilot backup schema',
+      jsonImportEmptyProfiles: 'Import failed: backup contains no profiles',
     },
     footer: {
       developedBy: 'Developed by Giovanny Durán',
       licenseLabel: 'GPL-3.0 License',
+    },
+    exportNames: {
+      coverLetterPdfWithName: (name) => `${name} - Cover Letter ATS`,
+      coverLetterPdfDefault: 'Pilot Cover Letter ATS',
+      cvPdfWithName: (name) => `${name} - Pilot CV ATS`,
+      cvPdfDefault: 'Pilot Resume ATS',
+      coverLetterHtmlSlug: 'cover-letter',
+      coverLetterHtmlDefault: 'pilot-cover-letter-ats',
+      cvHtmlDefault: 'cv-piloto-ats',
     },
   },
 };

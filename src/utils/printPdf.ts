@@ -5,8 +5,24 @@ import type { PageFormat } from '../types/pilot';
  * while preserving all semantic HTML and CSS styles.
  */
 export function sanitizePreviewHtml(rawHtml: string): string {
-  const withoutScripts = rawHtml.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-  return withoutScripts.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  const withoutScripts = rawHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
+  return withoutScripts.replace(
+    /<([a-z][a-z0-9-]*)([\s/](?:[^>"']|"[^"]*"|'[^']*')*)>/gi,
+    (_full, tagName: string, attrs: string) => {
+      const cleanedAttrs = attrs
+        .replace(/[\s/]+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s/>]+)/gi, (match) =>
+          match.startsWith('/') ? ' ' : ''
+        )
+        .replace(/[\s/]+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s/>]+)/gi, (match) =>
+          match.startsWith('/') ? ' ' : ''
+        )
+        .replace(
+          /(\b(?:href|src|action|formaction|xlink:href|data|poster)\s*=\s*)(?:"\s*(?:javascript|vbscript):[^"]*"|'\s*(?:javascript|vbscript):[^']*'|(?:javascript|vbscript):[^\s>]+)/gi,
+          '$1""'
+        );
+      return `<${tagName}${cleanedAttrs}>`;
+    }
+  );
 }
 
 /**

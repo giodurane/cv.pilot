@@ -7,15 +7,21 @@ import {
   XCircle,
 } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { AtsCheckCategory, AtsReport, Language } from '../types/pilot';
+import type { AtsCheckCategory, AtsReport, DocumentMode, Language } from '../types/pilot';
 
 interface AtsInspectorPaneProps {
   lang: Language;
   report: AtsReport;
   mode: 'ats' | 'plaintext';
+  documentMode?: DocumentMode;
 }
 
-export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ lang, report, mode }) => {
+export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({
+  lang,
+  report,
+  mode,
+  documentMode = 'cv',
+}) => {
   const [copied, setCopied] = useState(false);
   const t = TRANSLATIONS[lang].ats;
 
@@ -34,7 +40,8 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ lang, report
       <div className="plaintext-wrap">
         <div className="plaintext-info">
           <div>
-            <strong>{t.plaintextTitle}</strong> — {t.plaintextDesc}
+            <strong>{t.plaintextTitle}</strong> —{' '}
+            {documentMode === 'cover-letter' ? t.plaintextDescCoverLetter : t.plaintextDesc}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
             <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)' }}>
@@ -108,7 +115,7 @@ export const AtsInspectorPane: React.FC<AtsInspectorPaneProps> = ({ lang, report
 
         <div className="ats-hero-info">
           <h2>{report.gradeLabel}</h2>
-          <p>{t.heroDesc}</p>
+          <p>{documentMode === 'cover-letter' ? t.heroDescCoverLetter : t.heroDesc}</p>
           <div className="ats-counters">
             <span className="counter-chip error">
               <XCircle size={13} /> {report.errorCount} {t.errors}

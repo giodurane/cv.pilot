@@ -5,7 +5,7 @@ import { EditorView } from '@codemirror/view';
 import { Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getAviationSnippets } from '../templates/renderTemplates';
-import type { Language } from '../types/pilot';
+import type { DocumentMode, Language } from '../types/pilot';
 
 interface HtmlEditorPaneProps {
   lang: Language;
@@ -13,6 +13,7 @@ interface HtmlEditorPaneProps {
   onChange: (nextHtml: string) => void;
   isCustomHtml: boolean;
   onResyncFromForm: () => void;
+  documentMode?: DocumentMode;
 }
 
 export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
@@ -21,6 +22,7 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
   onChange,
   isCustomHtml,
   onResyncFromForm,
+  documentMode = 'cv',
 }) => {
   const [copied, setCopied] = useState(false);
   const t = TRANSLATIONS[lang].htmlEditor;
@@ -67,23 +69,27 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
   return (
     <div className="html-editor-wrap">
       <div className="snippet-bar">
-        <div className="snippet-group">
-          <span className="snippet-label">
-            <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />
-            {t.blocksLabel}
-          </span>
-          {snippets.map((snippet) => (
-            <button
-              key={snippet.id}
-              type="button"
-              className="snippet-chip"
-              title={snippet.description}
-              onClick={() => handleInsertSnippet(snippet.code)}
-            >
-              {snippet.label}
-            </button>
-          ))}
-        </div>
+        {documentMode === 'cv' ? (
+          <div className="snippet-group">
+            <span className="snippet-label">
+              <Sparkles size={11} style={{ verticalAlign: '-1px', marginRight: '3px' }} />
+              {t.blocksLabel}
+            </span>
+            {snippets.map((snippet) => (
+              <button
+                key={snippet.id}
+                type="button"
+                className="snippet-chip"
+                title={snippet.description}
+                onClick={() => handleInsertSnippet(snippet.code)}
+              >
+                {snippet.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="snippet-group" />
+        )}
 
         <div className="snippet-group">
           {isCustomHtml && (

@@ -154,3 +154,60 @@ export interface PilotPreset {
   recommendedFormat: PageFormat;
   data: Record<Language, PilotCVData>;
 }
+
+export type DocumentMode = 'cv' | 'cover-letter';
+
+export interface CoverLetterData {
+  recipientName: string;
+  companyName: string;
+  roleTitle: string;
+  location: string;
+  date: string;
+  subject: string;
+  salutation: string;
+  opening: string;
+  body: string;
+  closing: string;
+  signature: string;
+  targetKeywords: string;
+}
+
+export interface CvProfile {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  pilotData: PilotCVData;
+  templateId: TemplateId;
+  pageFormat: PageFormat;
+  htmlCode: string;
+  isCustomHtml: boolean;
+  activePresetId: string | null;
+  layoutOptions: LayoutOptions;
+  coverLetter: CoverLetterData;
+  coverLetterHtml: string;
+  isCustomCoverLetterHtml: boolean;
+}
+
+export interface WorkspaceStore {
+  schemaVersion: 4;
+  lang: Language;
+  activeProfileId: string;
+  profiles: CvProfile[];
+}
+
+export interface WorkspaceBackupEnvelope {
+  app: 'cv.pilot';
+  schemaVersion: 1;
+  exportedAt: string;
+  mode: 'workspace' | 'profile';
+  activeProfileId: string;
+  profiles: CvProfile[];
+}
+
+export type WorkspaceBackupImportError = 'invalid_json' | 'invalid_schema' | 'empty_profiles';
+
+export type WorkspaceBackupImportResult =
+  | { ok: true; store: WorkspaceStore; importedCount: number }
+  | { ok: false; error: WorkspaceBackupImportError };
+
