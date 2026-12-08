@@ -14,9 +14,11 @@ import type {
   TemplateId,
   WorkspaceStore,
 } from '../types/pilot';
+import { sanitizeHtml } from './htmlSanitizer';
 
 export const WORKSPACE_V4_KEY = 'cv-pilot:workspace:v4';
 export const WORKSPACE_V3_KEY = 'cv-pilot:workspace:v3';
+export const MAX_PROFILE_IMPORT_BYTES = 2 * 1024 * 1024;
 
 const VALID_TEMPLATES = new Set<TemplateId>(['cadet-frozen-atpl', 'easa-classic']);
 const VALID_DENSITIES = new Set<DensityMode>(['compact', 'standard', 'spacious']);
@@ -158,6 +160,19 @@ function isValidPilotCVData(raw: unknown): raw is PilotCVData {
     !isOptionalString(raw.licenses.medicalRestrictions) ||
     !isOptionalString(raw.licenses.icaoEnglish) ||
     !isOptionalString(raw.licenses.endorsements) ||
+    (raw.licenses.icaoLanguages !== undefined &&
+      (!Array.isArray(raw.licenses.icaoLanguages) ||
+        !raw.licenses.icaoLanguages.every(
+          (entry) =>
+            isPlainObject(entry) &&
+            isOptionalString(entry.id) &&
+            isOptionalString(entry.language) &&
+            (entry.level === undefined ||
+              entry.level === 4 ||
+              entry.level === 5 ||
+              entry.level === 6) &&
+            isOptionalString(entry.expiry)
+        ))) ||
     !Array.isArray(raw.licenses.typeRatings) ||
     !raw.licenses.typeRatings.every(
       (item) =>
@@ -202,6 +217,9 @@ function isValidPilotCVData(raw: unknown): raw is PilotCVData {
       (item) =>
         isPlainObject(item) &&
         isOptionalString(item.id) &&
+        (item.category === undefined ||
+          item.category === 'aviation' ||
+          item.category === 'non-aviation') &&
         isOptionalString(item.operator) &&
         isOptionalString(item.role) &&
         isOptionalString(item.aircraft) &&
@@ -224,6 +242,11 @@ function isValidPilotCVData(raw: unknown): raw is PilotCVData {
         isOptionalString(item.program) &&
         isOptionalString(item.location) &&
         isOptionalString(item.period) &&
+        isOptionalString(item.startMonth) &&
+        isOptionalString(item.startYear) &&
+        isOptionalString(item.endMonth) &&
+        isOptionalString(item.endYear) &&
+        (item.isCurrent === undefined || typeof item.isCurrent === 'boolean') &&
         isOptionalString(item.details)
     )
   ) {
@@ -264,30 +287,109 @@ function migrateIcaoLanguages(licenses: PilotCVData['licenses']): IcaoLanguageEn
   return [{ id: 'icao-1', language: 'English', level: parsedLevel, expiry: '' }];
 }
 
+function asStr(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
 function migratePilotCVData(rawData: PilotCVData): PilotCVData {
   const cloned = cloneValue(rawData);
+  const personal = cloned.personal;
   const licenses = cloned.licenses;
+  const fh = cloned.flightHours;
   const legacyMed = (licenses.medicalClass ?? '').trim();
 
-  return {
-    ...cloned,
+  const whitelisted: PilotCVData = {
+    personal: {
+      fullName: asStr(personal.fullName),
+      rankTitle: asStr(personal.rankTitle),
+      location: asStr(personal.location),
+      email: asStr(personal.email),
+      phone: asStr(personal.phone),
+      linkedin: asStr(personal.linkedin),
+      nationality: asStr(personal.nationality),
+      rightToWork: asStr(personal.rightToWork),
+      availability: asStr(personal.availability),
+    },
     licenses: {
-      ...licenses,
       authority: normalizeEasaAuthority(licenses.authority),
-      medicalExpiry: typeof licenses.medicalExpiry === 'string' ? licenses.medicalExpiry : '',
+      licenseType: asStr(licenses.licenseType),
+      licenseNumber: asStr(licenses.licenseNumber),
+      medicalExpiry: asStr(licenses.medicalExpiry),
       medicalRestrictions:
         typeof licenses.medicalRestrictions === 'string'
           ? licenses.medicalRestrictions
           : legacyMed && !/class\s*1|clase\s*1/i.test(legacyMed)
             ? legacyMed
             : '',
+      ...(typeof licenses.medicalClass === 'string' ? { medicalClass: licenses.medicalClass } : {}),
       icaoLanguages: migrateIcaoLanguages(licenses),
+      ...(typeof licenses.icaoEnglish === 'string' ? { icaoEnglish: licenses.icaoEnglish } : {}),
+      endorsements: asStr(licenses.endorsements),
+      typeRatings: licenses.typeRatings.map((item, idx) => ({
+        id: asStr(item.id, `tr-${idx + 1}`),
+        aircraft: asStr(item.aircraft),
+        role: asStr(item.role),
+        status: asStr(item.status),
+        validUntil: asStr(item.validUntil),
+      })),
     },
     flightHours: {
-      ...cloned.flightHours,
-      fi: typeof cloned.flightHours.fi === 'string' ? cloned.flightHours.fi : '',
+      totalTime: asStr(fh.totalTime),
+      pic: asStr(fh.pic),
+      picus: asStr(fh.picus),
+      sic: asStr(fh.sic),
+      fi: asStr(fh.fi),
+      multiEngine: asStr(fh.multiEngine),
+      multiPilot: asStr(fh.multiPilot),
+      jetTurbine: asStr(fh.jetTurbine),
+      ifr: asStr(fh.ifr),
+      night: asStr(fh.night),
+      simulator: asStr(fh.simulator),
+      breakdown: fh.breakdown.map((item, idx) => ({
+        id: asStr(item.id, `ac-${idx + 1}`),
+        aircraft: asStr(item.aircraft),
+        hours: asStr(item.hours),
+        role: asStr(item.role),
+      })),
     },
+    summary: asStr(cloned.summary),
+    experience: cloned.experience.map((item, idx) => ({
+      id: asStr(item.id, `exp-${idx + 1}`),
+      ...(item.category === 'aviation' || item.category === 'non-aviation'
+        ? { category: item.category }
+        : {}),
+      operator: asStr(item.operator),
+      role: asStr(item.role),
+      aircraft: asStr(item.aircraft),
+      location: asStr(item.location),
+      startDate: asStr(item.startDate),
+      endDate: asStr(item.endDate),
+      highlights: Array.isArray(item.highlights)
+        ? item.highlights.filter((h): h is string => typeof h === 'string')
+        : [],
+    })),
+    education: cloned.education.map((item, idx) => ({
+      id: asStr(item.id, `edu-${idx + 1}`),
+      institution: asStr(item.institution),
+      program: asStr(item.program),
+      location: asStr(item.location),
+      period: asStr(item.period),
+      ...(typeof item.startMonth === 'string' ? { startMonth: item.startMonth } : {}),
+      ...(typeof item.startYear === 'string' ? { startYear: item.startYear } : {}),
+      ...(typeof item.endMonth === 'string' ? { endMonth: item.endMonth } : {}),
+      ...(typeof item.endYear === 'string' ? { endYear: item.endYear } : {}),
+      ...(typeof item.isCurrent === 'boolean' ? { isCurrent: item.isCurrent } : {}),
+      details: asStr(item.details),
+    })),
+    certifications: cloned.certifications.map((item, idx) => ({
+      id: asStr(item.id, `cert-${idx + 1}`),
+      name: asStr(item.name),
+      detail: asStr(item.detail),
+    })),
+    ...(typeof cloned.languages === 'string' ? { languages: cloned.languages } : {}),
   };
+
+  return whitelisted;
 }
 
 function createDefaultCoverLetter(lang: Language, pilotData?: PilotCVData): CoverLetterData {
@@ -369,6 +471,12 @@ function normalizeProfile(raw: unknown, fallbackLang: Language): CvProfile | nul
 
   const now = new Date().toISOString();
   const pilotData = migratePilotCVData(raw.pilotData);
+  const safeHtmlCode = sanitizeHtml(raw.htmlCode);
+  if (safeHtmlCode.trim().length === 0) return null;
+  const safeCoverLetterHtml =
+    typeof raw.coverLetterHtml === 'string' && raw.coverLetterHtml.trim().length > 0
+      ? sanitizeHtml(raw.coverLetterHtml)
+      : '';
 
   return {
     id: raw.id.trim(),
@@ -378,12 +486,12 @@ function normalizeProfile(raw: unknown, fallbackLang: Language): CvProfile | nul
     pilotData,
     templateId,
     pageFormat,
-    htmlCode: raw.htmlCode,
+    htmlCode: safeHtmlCode,
     isCustomHtml: Boolean(raw.isCustomHtml),
     activePresetId: typeof raw.activePresetId === 'string' ? raw.activePresetId : null,
     layoutOptions: normalizeLayoutOptions(raw.layoutOptions, templateId),
     coverLetter: normalizeCoverLetter(raw.coverLetter, fallbackLang, pilotData),
-    coverLetterHtml: typeof raw.coverLetterHtml === 'string' ? raw.coverLetterHtml : '',
+    coverLetterHtml: safeCoverLetterHtml,
     isCustomCoverLetterHtml: Boolean(raw.isCustomCoverLetterHtml),
   };
 }
@@ -683,5 +791,101 @@ export function switchProfile(store: WorkspaceStore, profileId: string): Workspa
   return {
     ...store,
     activeProfileId: profileId,
+  };
+}
+
+export interface ProfileExportEnvelope {
+  schemaVersion: 4;
+  exportedAt: string;
+  profile: CvProfile;
+}
+
+export type ProfileImportResult =
+  | { ok: true; profile: CvProfile }
+  | { ok: false; error: string };
+
+export function exportProfileToJson(profile: CvProfile): string {
+  const sanitized = normalizeProfile(profile, 'en') ?? profile;
+  const payload: ProfileExportEnvelope = {
+    schemaVersion: 4,
+    exportedAt: new Date().toISOString(),
+    profile: sanitized,
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+export function importProfileFromJson(
+  jsonText: string,
+  fallbackLang: Language = 'en'
+): ProfileImportResult {
+  const errEmpty =
+    fallbackLang === 'es'
+      ? 'El archivo JSON está vacío.'
+      : 'The JSON file is empty.';
+  const errTooLarge =
+    fallbackLang === 'es'
+      ? 'El archivo JSON supera el límite máximo permitido de 2 MB.'
+      : 'The JSON file exceeds the maximum allowed size of 2 MB.';
+  const errInvalidJson =
+    fallbackLang === 'es'
+      ? 'El archivo no contiene JSON válido.'
+      : 'The file does not contain valid JSON.';
+  const errInvalidSchema =
+    fallbackLang === 'es'
+      ? 'Estructura de perfil inválida o versión de esquema incompatible.'
+      : 'Invalid profile structure or unsupported schema version.';
+
+  if (typeof jsonText !== 'string' || jsonText.trim().length === 0) {
+    return { ok: false, error: errEmpty };
+  }
+
+  if (jsonText.length > MAX_PROFILE_IMPORT_BYTES) {
+    return { ok: false, error: errTooLarge };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return { ok: false, error: errInvalidJson };
+  }
+
+  const cleaned = stripDangerousKeys(parsed);
+  if (!isPlainObject(cleaned)) {
+    return { ok: false, error: errInvalidSchema };
+  }
+
+  let candidate: unknown = cleaned;
+  if ('profile' in cleaned) {
+    if (cleaned.schemaVersion !== undefined && cleaned.schemaVersion !== 4) {
+      return { ok: false, error: errInvalidSchema };
+    }
+    candidate = cleaned.profile;
+  }
+
+  const normalized = normalizeProfile(candidate, fallbackLang);
+  if (!normalized) {
+    return { ok: false, error: errInvalidSchema };
+  }
+
+  return { ok: true, profile: normalized };
+}
+
+export function upsertImportedProfile(
+  store: WorkspaceStore,
+  imported: CvProfile
+): WorkspaceStore {
+  const existingIds = new Set(store.profiles.map((p) => p.id));
+  const id = existingIds.has(imported.id)
+    ? createUniqueProfileId(existingIds)
+    : imported.id;
+  const now = new Date().toISOString();
+  const normalized = normalizeProfile({ ...imported, id, updatedAt: now }, store.lang);
+  if (!normalized) return store;
+
+  return {
+    ...store,
+    activeProfileId: normalized.id,
+    profiles: [...store.profiles, normalized],
   };
 }

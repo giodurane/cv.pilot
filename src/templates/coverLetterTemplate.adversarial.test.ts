@@ -46,6 +46,6 @@ describe('coverLetterTemplate — adversarial hardening', () => {
     const html = renderCoverLetterTemplate(pilotData, coverLetter, 'cadet-frozen-atpl', 'A4', 'en');
     expect(html).toContain('<h1>Cover Letter</h1>');
     expect(html).toContain('مرحبا فريق التوظيف،');
-    expect(html).toContain('Paragraph 99 line 1<br />line 2');
+    expect(html).toContain('Paragraph 99 line 1<br>line 2');
   });
 });

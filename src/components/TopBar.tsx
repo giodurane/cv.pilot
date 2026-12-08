@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sliders,
 } from 'lucide-react';
-import { PILOT_PRESETS, TEMPLATES } from '../data/presets';
+import { PILOT_PRESETS_META, TEMPLATES } from '../data/presets';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { AtsReport, DocumentMode, Language, TemplateId } from '../types/pilot';
 
@@ -75,7 +75,7 @@ const PresetSelect: React.FC<{
     <option value="" disabled>
       {placeholder}
     </option>
-    {PILOT_PRESETS.map((preset) => (
+    {PILOT_PRESETS_META.map((preset) => (
       <option key={preset.id} value={preset.id}>
         {preset.label[lang]}
       </option>

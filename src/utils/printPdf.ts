@@ -1,33 +1,21 @@
 import type { PageFormat } from '../types/pilot';
+import { sanitizeHtml } from './htmlSanitizer';
+
+const FONT_WAIT_TIMEOUT_MS = 1500;
+const IMAGE_WAIT_TIMEOUT_MS = 2000;
+const AFTERPRINT_FALLBACK_TIMEOUT_MS = 3000;
 
 /**
- * Removes executable scripts/event handlers for safe iframe preview and printing
- * while preserving all semantic HTML and CSS styles.
+ * Sanitizes HTML using DOMPurify for safe iframe preview and printing
+ * while preserving safe semantic HTML, <style>, @page, and @media print rules.
  */
 export function sanitizePreviewHtml(rawHtml: string): string {
-  const withoutScripts = rawHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
-  return withoutScripts.replace(
-    /<([a-z][a-z0-9-]*)([\s/](?:[^>"']|"[^"]*"|'[^']*')*)>/gi,
-    (_full, tagName: string, attrs: string) => {
-      const cleanedAttrs = attrs
-        .replace(/[\s/]+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s/>]+)/gi, (match) =>
-          match.startsWith('/') ? ' ' : ''
-        )
-        .replace(/[\s/]+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s/>]+)/gi, (match) =>
-          match.startsWith('/') ? ' ' : ''
-        )
-        .replace(
-          /(\b(?:href|src|action|formaction|xlink:href|data|poster)\s*=\s*)(?:"\s*(?:javascript|vbscript):[^"]*"|'\s*(?:javascript|vbscript):[^']*'|(?:javascript|vbscript):[^\s>]+)/gi,
-          '$1""'
-        );
-      return `<${tagName}${cleanedAttrs}>`;
-    }
-  );
+  return sanitizeHtml(rawHtml);
 }
 
 /**
  * Ensures the HTML document has a proper @page print rule matching the chosen
- * page format (A4 or Letter) and clean print color rendering.
+ * page format (A4) and clean print color rendering.
  */
 export function buildPrintableHtml(rawHtml: string, _pageFormat: PageFormat = 'A4'): string {
   const safeHtml = sanitizePreviewHtml(rawHtml);
@@ -62,6 +50,57 @@ ${safeHtml}
 </html>`;
 }
 
+function waitWithTimeout(promise: Promise<unknown>, timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        resolve();
+      }
+    }, timeoutMs);
+
+    promise.then(
+      () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        }
+      },
+      () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        }
+      }
+    );
+  });
+}
+
+async function waitForDocumentAssets(doc: Document | null | undefined): Promise<void> {
+  if (!doc) return;
+
+  const fontsReady = (doc as Document & { fonts?: { ready?: Promise<unknown> } }).fonts?.ready;
+  if (fontsReady && typeof fontsReady.then === 'function') {
+    await waitWithTimeout(fontsReady, FONT_WAIT_TIMEOUT_MS);
+  }
+
+  const images = Array.from(doc.images ?? []).filter((img) => !img.complete);
+  if (images.length > 0) {
+    const imagePromises = images.map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          const done = () => resolve();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        })
+    );
+    await waitWithTimeout(Promise.all(imagePromises), IMAGE_WAIT_TIMEOUT_MS);
+  }
+}
+
 /**
  * Prints ONLY the user's CV HTML in an isolated hidden iframe so the browser's
  * "Save as PDF" produces a crisp 100% selectable vector ATS PDF with zero UI chrome.
@@ -87,7 +126,16 @@ export function printHtmlToVectorPdf(rawHtml: string, pageFormat: PageFormat, fi
 
   document.body.appendChild(iframe);
 
+  let cleaned = false;
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
   const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    if (fallbackTimer !== null) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
     document.title = previousTitle;
     setTimeout(() => {
       if (iframe.parentNode) {
@@ -110,14 +158,22 @@ export function printHtmlToVectorPdf(rawHtml: string, pageFormat: PageFormat, fi
 
     win.addEventListener('afterprint', handleAfterPrint);
 
-    setTimeout(() => {
+    void waitForDocumentAssets(win.document).then(() => {
+      if (cleaned) return;
+      // Fallback cleanup for Safari/iOS where `afterprint` may not fire reliably
+      fallbackTimer = setTimeout(() => {
+        win.removeEventListener('afterprint', handleAfterPrint);
+        cleanup();
+      }, AFTERPRINT_FALLBACK_TIMEOUT_MS);
+
       try {
         win.focus();
         win.print();
       } catch {
+        win.removeEventListener('afterprint', handleAfterPrint);
         cleanup();
       }
-    }, 120);
+    });
   };
 
   iframe.srcdoc = printableHtml;

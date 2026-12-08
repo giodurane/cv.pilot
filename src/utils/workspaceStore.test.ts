@@ -8,10 +8,13 @@ import {
   createProfile,
   deleteProfile,
   duplicateProfile,
+  exportProfileToJson,
+  importProfileFromJson,
   loadWorkspaceStore,
   renameProfile,
   saveWorkspaceStore,
   switchProfile,
+  upsertImportedProfile,
 } from './workspaceStore';
 
 describe('workspaceStore', () => {
@@ -321,6 +324,26 @@ describe('workspaceStore', () => {
       expect(switched.activeProfileId).toBe(firstId);
       expect(switchProfile(switched, firstId)).toBe(switched);
       expect(switchProfile(switched, 'unknown-id')).toBe(switched);
+    });
+  });
+
+  describe('Profile JSON Export / Import', () => {
+    it('exports a valid profile envelope and re-imports it cleanly with upsertImportedProfile', () => {
+      const store = loadWorkspaceStore('en');
+      const source = store.profiles[0];
+      const json = exportProfileToJson(source);
+
+      const imported = importProfileFromJson(json, 'en');
+      expect(imported.ok).toBe(true);
+      if (!imported.ok) return;
+
+      expect(imported.profile.name).toBe(source.name);
+      expect(imported.profile.pilotData).toEqual(source.pilotData);
+
+      const updated = upsertImportedProfile(store, imported.profile);
+      expect(updated.profiles).toHaveLength(2);
+      expect(updated.profiles[1].id).not.toBe(source.id);
+      expect(updated.activeProfileId).toBe(updated.profiles[1].id);
     });
   });
 });

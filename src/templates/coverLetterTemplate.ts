@@ -5,6 +5,7 @@ import type {
   PilotCVData,
   TemplateId,
 } from '../types/pilot';
+import { sanitizeHtml } from '../utils/htmlSanitizer';
 
 function escapeHtml(value: string): string {
   return value
@@ -153,7 +154,7 @@ export function renderCoverLetterTemplate(
     );
   }
 
-  return `<!DOCTYPE html>
+  return sanitizeHtml(`<!DOCTYPE html>
 <html lang="${escapeHtml(lang)}">
 <head>
   <meta charset="UTF-8" />
@@ -282,5 +283,5 @@ export function renderCoverLetterTemplate(
     </section>
   </main>
 </body>
-</html>`;
+</html>`);
 }

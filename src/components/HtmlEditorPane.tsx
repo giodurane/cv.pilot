@@ -6,6 +6,7 @@ import { Check, Copy, RefreshCw, Sparkles } from 'lucide-react';
 import { TRANSLATIONS } from '../i18n/translations';
 import { getAviationSnippets } from '../templates/renderTemplates';
 import type { DocumentMode, Language } from '../types/pilot';
+import { sanitizeHtml } from '../utils/htmlSanitizer';
 
 interface HtmlEditorPaneProps {
   lang: Language;
@@ -32,6 +33,18 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
     () => [
       htmlLang({ autoCloseTags: true, matchClosingTags: true }),
       EditorView.lineWrapping,
+      EditorView.domEventHandlers({
+        paste(event, view) {
+          const pasted = event.clipboardData?.getData('text/plain') ?? '';
+          if (!pasted || !pasted.includes('<')) {
+            return false;
+          }
+          const sanitized = sanitizeHtml(pasted);
+          event.preventDefault();
+          view.dispatch(view.state.replaceSelection(sanitized));
+          return true;
+        },
+      }),
     ],
     []
   );
@@ -42,18 +55,25 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
     const closingMainIdx = value.lastIndexOf('</main>');
     if (closingMainIdx !== -1) {
       const updated = `${value.slice(0, closingMainIdx)}\n${snippetCode}\n  ${value.slice(closingMainIdx)}`;
-      onChange(updated);
+      onChange(sanitizeHtml(updated));
       return;
     }
 
     const closingBodyIdx = value.lastIndexOf('</body>');
     if (closingBodyIdx !== -1) {
       const updated = `${value.slice(0, closingBodyIdx)}\n${snippetCode}\n${value.slice(closingBodyIdx)}`;
-      onChange(updated);
+      onChange(sanitizeHtml(updated));
       return;
     }
 
-    onChange(`${value}\n\n${snippetCode}`);
+    onChange(sanitizeHtml(`${value}\n\n${snippetCode}`));
+  };
+
+  const handleBlur = () => {
+    const sanitized = sanitizeHtml(value);
+    if (sanitized !== value) {
+      onChange(sanitized);
+    }
   };
 
   const handleCopy = async () => {
@@ -122,6 +142,7 @@ export const HtmlEditorPane: React.FC<HtmlEditorPaneProps> = ({
           height="100%"
           extensions={extensions}
           onChange={onChange}
+          onBlur={handleBlur}
           basicSetup={{
             lineNumbers: true,
             highlightActiveLineGutter: true,

@@ -2,7 +2,11 @@ import React, { useRef } from 'react';
 import { Plus, Trash2, Upload } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import type { AircraftHours, Language, PilotCVData } from '../../types/pilot';
-import { parseLogbookCsv } from '../../utils/logbookParser';
+import {
+  isAllowedLogbookExtension,
+  MAX_LOGBOOK_FILE_SIZE_BYTES,
+  parseLogbookCsv,
+} from '../../utils/logbookParser';
 import { makeId, removeById, updateById } from './formHelpers';
 
 interface FlightHoursSectionProps {
@@ -51,8 +55,36 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+
+    if (!isAllowedLogbookExtension(file.name)) {
+      onNotify?.(toasts.csvInvalidFileType);
+      return;
+    }
+
+    if (file.size > MAX_LOGBOOK_FILE_SIZE_BYTES) {
+      onNotify?.(toasts.csvFileTooLarge);
+      return;
+    }
+
     const text = await file.text();
-    const result = parseLogbookCsv(text);
+    const result = parseLogbookCsv(text, {
+      fileName: file.name,
+      fileSizeBytes: file.size,
+    });
+
+    if (result.errorCode === 'fileTooLarge') {
+      onNotify?.(toasts.csvFileTooLarge);
+      return;
+    }
+    if (result.errorCode === 'tooManyRows') {
+      onNotify?.(toasts.csvTooManyRows);
+      return;
+    }
+    if (result.errorCode === 'invalidFileType') {
+      onNotify?.(toasts.csvInvalidFileType);
+      return;
+    }
+
     if (result.rowsParsed > 0) {
       onChange({ ...data, flightHours: result.flightHours });
       onNotify?.(toasts.csvImported(result.rowsParsed, result.flightHours.totalTime));

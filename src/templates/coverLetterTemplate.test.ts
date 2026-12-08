@@ -104,10 +104,10 @@ describe('renderCoverLetterTemplate & getDefaultCoverLetter', () => {
 
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<img ');
-    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;TEST&quot;');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; "TEST"');
     expect(html).toContain('HR &lt;img src=x onerror=alert(1)&gt;');
-    expect(html).toContain('Airlines &amp; Co &quot;Global&quot;');
-    expect(html).toContain('Subject &lt;script&gt; &amp; &#39;quote&#39;');
+    expect(html).toContain('Airlines &amp; Co "Global"');
+    expect(html).toContain("Subject &lt;script&gt; &amp; 'quote'");
     expect(html).toContain('Signed &lt;b&gt;Pilot&lt;/b&gt;');
   });
 
@@ -131,7 +131,7 @@ describe('renderCoverLetterTemplate & getDefaultCoverLetter', () => {
     expect(html).not.toContain('undefined');
     expect(html).not.toContain('<section class="letter-meta">');
     expect(html).not.toContain('<section class="letter-subject">');
-    expect(html).toContain('<p>First paragraph line 1<br />First paragraph line 2</p>');
+    expect(html).toContain('<p>First paragraph line 1<br>First paragraph line 2</p>');
     expect(html).toContain('<p>Second paragraph content</p>');
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Code2,
@@ -8,40 +8,11 @@ import {
   ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
-import { getDefaultCoverLetter } from './data/coverLetterPresets';
-import { PILOT_PRESETS, TEMPLATES } from './data/presets';
-import { TRANSLATIONS } from './i18n/translations';
-import { renderCoverLetterTemplate } from './templates/coverLetterTemplate';
-import {
-  defaultSectionOrderForTemplate,
-  renderPilotTemplate,
-  syncKnownFieldsFromHtml,
-} from './templates/renderTemplates';
-import type {
-  CoverLetterData,
-  CvProfile,
-  DensityMode,
-  DocumentMode,
-  Language,
-  LayoutOptions,
-  LeftTab,
-  PilotCVData,
-  RightTab,
-  TemplateId,
-  WorkspaceStore,
-} from './types/pilot';
-import { analyzeHtmlForAts } from './utils/atsAnalyzer';
-import { analyzeCoverLetterForAts } from './utils/coverLetterAts';
-import { downloadHtmlFile, printHtmlToVectorPdf } from './utils/printPdf';
-import {
-  createProfile,
-  deleteProfile,
-  duplicateProfile,
-  loadWorkspaceStore,
-  renameProfile,
-  saveWorkspaceStore,
-  switchProfile,
-} from './utils/workspaceStore';
+import { useAtsAnalysis } from './hooks/useAtsAnalysis';
+import { useDocumentExport } from './hooks/useDocumentExport';
+import { usePilotWorkspace } from './hooks/usePilotWorkspace';
+import { isTranslationsLoaded, loadTranslations, TRANSLATIONS } from './i18n/translations';
+import type { DocumentMode, Language, LeftTab, RightTab } from './types/pilot';
 import { AtsInspectorPane } from './components/AtsInspectorPane';
 import { CoverLetterForm } from './components/CoverLetterForm';
 import { HtmlEditorPane } from './components/HtmlEditorPane';
@@ -51,52 +22,91 @@ import { PrintGuideModal } from './components/PrintGuideModal';
 import { ProfileManagerModal } from './components/ProfileManagerModal';
 import { TopBar } from './components/TopBar';
 
-const SKIP_PRINT_GUIDE_KEY = 'cv-pilot:skip-print-guide';
-
-function ensureCoverLetterSeeded(profile: CvProfile, lang: Language): CvProfile {
-  const isBlankLetter =
-    !profile.isCustomCoverLetterHtml &&
-    !profile.coverLetterHtml.trim() &&
-    !profile.coverLetter.opening.trim() &&
-    !profile.coverLetter.body.trim();
-
-  if (!isBlankLetter) return profile;
-
-  const seededCoverLetter = getDefaultCoverLetter(lang, profile.pilotData);
-  return {
-    ...profile,
-    coverLetter: seededCoverLetter,
-    coverLetterHtml: renderCoverLetterTemplate(
-      profile.pilotData,
-      seededCoverLetter,
-      profile.templateId,
-      profile.pageFormat,
-      lang
-    ),
-    isCustomCoverLetterHtml: false,
-  };
-}
-
 export function App() {
-  const [store, setStore] = useState<WorkspaceStore>(() => loadWorkspaceStore('en'));
   const [documentMode, setDocumentMode] = useState<DocumentMode>('cv');
-
   const [leftTab, setLeftTab] = useState<LeftTab>('form');
   const [rightTab, setRightTab] = useState<RightTab>('preview');
   const [mobileView, setMobileView] = useState<'form' | 'html' | 'preview' | 'ats' | 'plaintext'>(
     'preview'
   );
-  const [showPrintModal, setShowPrintModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [, setI18nVersion] = useState(0);
 
-  const lang = store.lang;
-  const activeProfile = useMemo(
-    () => store.profiles.find((p) => p.id === store.activeProfileId) ?? store.profiles[0],
-    [store.activeProfileId, store.profiles]
-  );
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
+
+  const {
+    store,
+    lang,
+    activeProfile,
+    updateActiveProfile,
+    seedActiveCoverLetter,
+    handleLangChange: workspaceHandleLangChange,
+    handleFormChange,
+    handleCoverLetterChange,
+    handleGenerateCoverLetterFromProfile,
+    handleLayoutChange,
+    handleDensityChange,
+    handleResetSectionOrder,
+    handleTemplateChange,
+    handleLoadPreset,
+    handleSwitchProfile,
+    handleCreateProfile,
+    handleDuplicateProfile,
+    handleRenameProfile,
+    handleDeleteProfile,
+    handleImportProfile,
+  } = usePilotWorkspace({ showToast, defaultLang: 'en' });
+
+  useEffect(() => {
+    if (lang === 'es' && !isTranslationsLoaded('es')) {
+      let cancelled = false;
+      void loadTranslations('es').then(() => {
+        if (!cancelled) {
+          setI18nVersion((v) => v + 1);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [lang]);
 
   const t = TRANSLATIONS[lang];
+
+  const {
+    activeHtml,
+    activeIsCustomHtml,
+    showPrintModal,
+    setShowPrintModal,
+    handleHtmlChange,
+    handleResyncHtmlFromForm,
+    handleExportPdfClick,
+    handleConfirmPrint,
+    handleDownloadHtml,
+  } = useDocumentExport({
+    activeProfile,
+    documentMode,
+    lang,
+    updateActiveProfile,
+    showToast,
+  });
+
+  const atsReport = useAtsAnalysis({
+    documentMode,
+    activeHtml,
+    pilotData: activeProfile.pilotData,
+    targetKeywords: activeProfile.coverLetter.targetKeywords,
+    lang,
+  });
 
   const handleSelectMobileView = useCallback(
     (view: 'form' | 'html' | 'preview' | 'ats' | 'plaintext') => {
@@ -110,610 +120,29 @@ export function App() {
     []
   );
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-  }, []);
-
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), 2600);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
-
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-
-  // Persist multi-profile workspace store to localStorage (v4)
-  useEffect(() => {
-    saveWorkspaceStore(store);
-  }, [store]);
-
-  const updateActiveProfile = useCallback(
-    (updater: (profile: CvProfile) => CvProfile) => {
-      const now = new Date().toISOString();
-      setStore((prev) => ({
-        ...prev,
-        profiles: prev.profiles.map((p) =>
-          p.id === prev.activeProfileId ? { ...updater(p), updatedAt: now } : p
-        ),
-      }));
-    },
-    []
-  );
-
-  const effectiveCoverLetterHtml = useMemo(() => {
-    if (activeProfile.isCustomCoverLetterHtml || activeProfile.coverLetterHtml.trim().length > 0) {
-      return activeProfile.coverLetterHtml;
-    }
-    return renderCoverLetterTemplate(
-      activeProfile.pilotData,
-      activeProfile.coverLetter,
-      activeProfile.templateId,
-      activeProfile.pageFormat,
-      lang
-    );
-  }, [
-    activeProfile.coverLetter,
-    activeProfile.coverLetterHtml,
-    activeProfile.isCustomCoverLetterHtml,
-    activeProfile.pageFormat,
-    activeProfile.pilotData,
-    activeProfile.templateId,
-    lang,
-  ]);
-
-  const activeHtml = documentMode === 'cv' ? activeProfile.htmlCode : effectiveCoverLetterHtml;
-  const activeIsCustomHtml =
-    documentMode === 'cv' ? activeProfile.isCustomHtml : activeProfile.isCustomCoverLetterHtml;
-
-  // Live ATS validation report for the active document mode
-  const atsReport = useMemo(() => {
-    if (documentMode === 'cover-letter') {
-      return analyzeCoverLetterForAts(
-        effectiveCoverLetterHtml,
-        activeProfile.pilotData,
-        activeProfile.coverLetter.targetKeywords,
-        lang
-      );
-    }
-    return analyzeHtmlForAts(activeProfile.htmlCode, lang);
-  }, [
-    activeProfile.coverLetter.targetKeywords,
-    activeProfile.htmlCode,
-    activeProfile.pilotData,
-    documentMode,
-    effectiveCoverLetterHtml,
-    lang,
-  ]);
-
   const handleLangChange = useCallback(
     (nextLang: Language) => {
-      setStore((prev) => {
-        if (nextLang === prev.lang) return prev;
-        const currentActive =
-          prev.profiles.find((p) => p.id === prev.activeProfileId) ?? prev.profiles[0];
-        if (!currentActive) return { ...prev, lang: nextLang };
-
-        let nextPilotData = currentActive.pilotData;
-        if (currentActive.activePresetId) {
-          const preset = PILOT_PRESETS.find((p) => p.id === currentActive.activePresetId);
-          if (
-            preset &&
-            JSON.stringify(currentActive.pilotData) === JSON.stringify(preset.data[prev.lang])
-          ) {
-            nextPilotData = preset.data[nextLang];
-          }
-        }
-
-        const nextHtmlCode = currentActive.isCustomHtml
-          ? currentActive.htmlCode
-          : renderPilotTemplate(
-              currentActive.templateId,
-              nextPilotData,
-              currentActive.pageFormat,
-              nextLang,
-              currentActive.layoutOptions
-            );
-
-        const defaultPrevCoverLetter = getDefaultCoverLetter(prev.lang, currentActive.pilotData);
-        const isUntouchedDefaultCoverLetter =
-          JSON.stringify(currentActive.coverLetter) === JSON.stringify(defaultPrevCoverLetter);
-        const nextCoverLetter = isUntouchedDefaultCoverLetter
-          ? getDefaultCoverLetter(nextLang, nextPilotData)
-          : currentActive.coverLetter;
-
-        const nextCoverLetterHtml =
-          !currentActive.isCustomCoverLetterHtml && currentActive.coverLetterHtml.trim().length > 0
-            ? renderCoverLetterTemplate(
-                nextPilotData,
-                nextCoverLetter,
-                currentActive.templateId,
-                currentActive.pageFormat,
-                nextLang
-              )
-            : currentActive.coverLetterHtml;
-
-        const now = new Date().toISOString();
-        return {
-          ...prev,
-          lang: nextLang,
-          profiles: prev.profiles.map((p) =>
-            p.id === currentActive.id
-              ? {
-                  ...p,
-                  pilotData: nextPilotData,
-                  htmlCode: nextHtmlCode,
-                  coverLetter: nextCoverLetter,
-                  coverLetterHtml: nextCoverLetterHtml,
-                  updatedAt: now,
-                }
-              : p
-          ),
-        };
-      });
-
-      if (nextLang !== lang) {
-        showToast(TRANSLATIONS[nextLang].toasts.languageChanged);
+      if (nextLang === lang) return;
+      void workspaceHandleLangChange(nextLang);
+      if (nextLang === 'es' && !isTranslationsLoaded('es')) {
+        void loadTranslations('es').then((esStrings) => {
+          setI18nVersion((v) => v + 1);
+          showToast(esStrings.toasts.languageChanged);
+        });
       }
     },
-    [lang, showToast]
+    [lang, showToast, workspaceHandleLangChange]
   );
 
   const handleDocumentModeChange = useCallback(
     (nextMode: DocumentMode) => {
       setDocumentMode(nextMode);
       if (nextMode === 'cover-letter') {
-        updateActiveProfile((profile) => ensureCoverLetterSeeded(profile, lang));
+        seedActiveCoverLetter();
       }
     },
-    [lang, updateActiveProfile]
+    [seedActiveCoverLetter]
   );
-
-  const handleFormChange = useCallback(
-    (nextData: PilotCVData) => {
-      updateActiveProfile((profile) => {
-        const nextHtmlCode = profile.isCustomHtml
-          ? profile.htmlCode
-          : renderPilotTemplate(
-              profile.templateId,
-              nextData,
-              profile.pageFormat,
-              lang,
-              profile.layoutOptions
-            );
-        const nextCoverLetterHtml =
-          !profile.isCustomCoverLetterHtml && profile.coverLetterHtml.trim().length > 0
-            ? renderCoverLetterTemplate(
-                nextData,
-                profile.coverLetter,
-                profile.templateId,
-                profile.pageFormat,
-                lang
-              )
-            : profile.coverLetterHtml;
-
-        return {
-          ...profile,
-          pilotData: nextData,
-          activePresetId: null,
-          htmlCode: nextHtmlCode,
-          coverLetterHtml: nextCoverLetterHtml,
-        };
-      });
-    },
-    [lang, updateActiveProfile]
-  );
-
-  const handleCoverLetterChange = useCallback(
-    (nextCoverLetter: CoverLetterData) => {
-      updateActiveProfile((profile) => ({
-        ...profile,
-        coverLetter: nextCoverLetter,
-        coverLetterHtml: profile.isCustomCoverLetterHtml
-          ? profile.coverLetterHtml
-          : renderCoverLetterTemplate(
-              profile.pilotData,
-              nextCoverLetter,
-              profile.templateId,
-              profile.pageFormat,
-              lang
-            ),
-      }));
-    },
-    [lang, updateActiveProfile]
-  );
-
-  const handleGenerateCoverLetterFromProfile = useCallback(() => {
-    updateActiveProfile((profile) => {
-      const generated = getDefaultCoverLetter(lang, profile.pilotData);
-      return {
-        ...profile,
-        coverLetter: generated,
-        coverLetterHtml: renderCoverLetterTemplate(
-          profile.pilotData,
-          generated,
-          profile.templateId,
-          profile.pageFormat,
-          lang
-        ),
-        isCustomCoverLetterHtml: false,
-      };
-    });
-    showToast(t.toasts.coverLetterGenerated);
-  }, [lang, showToast, t.toasts.coverLetterGenerated, updateActiveProfile]);
-
-  const handleLayoutChange = useCallback(
-    (nextLayout: LayoutOptions) => {
-      updateActiveProfile((profile) => ({
-        ...profile,
-        layoutOptions: nextLayout,
-        htmlCode: profile.isCustomHtml
-          ? profile.htmlCode
-          : renderPilotTemplate(
-              profile.templateId,
-              profile.pilotData,
-              profile.pageFormat,
-              lang,
-              nextLayout
-            ),
-      }));
-    },
-    [lang, updateActiveProfile]
-  );
-
-  const handleDensityChange = useCallback(
-    (nextDensity: DensityMode) => {
-      updateActiveProfile((profile) => {
-        const nextLayout: LayoutOptions = { ...profile.layoutOptions, density: nextDensity };
-        return {
-          ...profile,
-          layoutOptions: nextLayout,
-          htmlCode: profile.isCustomHtml
-            ? profile.htmlCode
-            : renderPilotTemplate(
-                profile.templateId,
-                profile.pilotData,
-                profile.pageFormat,
-                lang,
-                nextLayout
-              ),
-        };
-      });
-    },
-    [lang, updateActiveProfile]
-  );
-
-  const handleResetSectionOrder = useCallback(() => {
-    updateActiveProfile((profile) => {
-      const nextLayout: LayoutOptions = {
-        ...profile.layoutOptions,
-        sectionOrder: defaultSectionOrderForTemplate(profile.templateId),
-        hiddenSections: [],
-      };
-      return {
-        ...profile,
-        layoutOptions: nextLayout,
-        htmlCode: profile.isCustomHtml
-          ? profile.htmlCode
-          : renderPilotTemplate(
-              profile.templateId,
-              profile.pilotData,
-              profile.pageFormat,
-              lang,
-              nextLayout
-            ),
-      };
-    });
-  }, [lang, updateActiveProfile]);
-
-  const handleHtmlChange = useCallback(
-    (nextHtml: string) => {
-      if (documentMode === 'cover-letter') {
-        updateActiveProfile((profile) => ({
-          ...profile,
-          coverLetterHtml: nextHtml,
-          isCustomCoverLetterHtml: true,
-        }));
-        return;
-      }
-
-      updateActiveProfile((profile) => {
-        const synced = syncKnownFieldsFromHtml(nextHtml, profile.pilotData);
-        return {
-          ...profile,
-          htmlCode: nextHtml,
-          isCustomHtml: true,
-          pilotData: synced ?? profile.pilotData,
-          activePresetId: synced ? null : profile.activePresetId,
-        };
-      });
-    },
-    [documentMode, updateActiveProfile]
-  );
-
-  const handleResyncHtmlFromForm = useCallback(() => {
-    if (documentMode === 'cover-letter') {
-      updateActiveProfile((profile) => ({
-        ...profile,
-        coverLetterHtml: renderCoverLetterTemplate(
-          profile.pilotData,
-          profile.coverLetter,
-          profile.templateId,
-          profile.pageFormat,
-          lang
-        ),
-        isCustomCoverLetterHtml: false,
-      }));
-    } else {
-      updateActiveProfile((profile) => ({
-        ...profile,
-        htmlCode: renderPilotTemplate(
-          profile.templateId,
-          profile.pilotData,
-          profile.pageFormat,
-          lang,
-          profile.layoutOptions
-        ),
-        isCustomHtml: false,
-      }));
-    }
-    showToast(t.toasts.syncedFromForm);
-  }, [documentMode, lang, showToast, t.toasts.syncedFromForm, updateActiveProfile]);
-
-  const handleTemplateChange = useCallback(
-    (nextTemplateId: TemplateId) => {
-      const meta = TEMPLATES.find((tpl) => tpl.id === nextTemplateId);
-      updateActiveProfile((profile) => {
-        const nextFormat = meta?.defaultPageFormat ?? profile.pageFormat;
-        const isDefaultOrder =
-          JSON.stringify(profile.layoutOptions.sectionOrder) ===
-          JSON.stringify(defaultSectionOrderForTemplate(profile.templateId));
-        const nextLayout: LayoutOptions = isDefaultOrder
-          ? {
-              ...profile.layoutOptions,
-              sectionOrder: defaultSectionOrderForTemplate(nextTemplateId),
-            }
-          : profile.layoutOptions;
-
-        const nextCoverLetterHtml =
-          profile.coverLetterHtml.trim().length > 0 && !profile.isCustomCoverLetterHtml
-            ? renderCoverLetterTemplate(
-                profile.pilotData,
-                profile.coverLetter,
-                nextTemplateId,
-                nextFormat,
-                lang
-              )
-            : profile.coverLetterHtml;
-
-        return {
-          ...profile,
-          templateId: nextTemplateId,
-          pageFormat: nextFormat,
-          layoutOptions: nextLayout,
-          htmlCode: renderPilotTemplate(
-            nextTemplateId,
-            profile.pilotData,
-            nextFormat,
-            lang,
-            nextLayout
-          ),
-          isCustomHtml: false,
-          coverLetterHtml: nextCoverLetterHtml,
-        };
-      });
-      showToast(t.toasts.templateApplied(meta?.name[lang] ?? nextTemplateId));
-    },
-    [lang, showToast, t.toasts, updateActiveProfile]
-  );
-
-  const handleLoadPreset = useCallback(
-    (presetId: string) => {
-      const preset = PILOT_PRESETS.find((p) => p.id === presetId);
-      if (!preset) return;
-      const localizedData = preset.data[lang];
-      const nextLayout: LayoutOptions = {
-        density: 'standard',
-        sectionOrder: defaultSectionOrderForTemplate(preset.recommendedTemplate),
-        hiddenSections: [],
-      };
-      updateActiveProfile((profile) => ({
-        ...profile,
-        pilotData: localizedData,
-        activePresetId: preset.id,
-        templateId: preset.recommendedTemplate,
-        pageFormat: preset.recommendedFormat,
-        layoutOptions: nextLayout,
-        htmlCode: renderPilotTemplate(
-          preset.recommendedTemplate,
-          localizedData,
-          preset.recommendedFormat,
-          lang,
-          nextLayout
-        ),
-        isCustomHtml: false,
-        coverLetterHtml:
-          !profile.isCustomCoverLetterHtml && profile.coverLetterHtml.trim().length > 0
-            ? renderCoverLetterTemplate(
-                localizedData,
-                profile.coverLetter,
-                preset.recommendedTemplate,
-                preset.recommendedFormat,
-                lang
-              )
-            : profile.coverLetterHtml,
-      }));
-      showToast(t.toasts.presetLoaded(preset.label[lang]));
-    },
-    [lang, showToast, t.toasts, updateActiveProfile]
-  );
-
-  // Profile Manager handlers
-  const handleSwitchProfile = useCallback(
-    (profileId: string) => {
-      const target = store.profiles.find((p) => p.id === profileId);
-      if (!target) return;
-      setStore((prev) => {
-        const switched = switchProfile(prev, profileId);
-        if (documentMode !== 'cover-letter') return switched;
-        return {
-          ...switched,
-          profiles: switched.profiles.map((p) =>
-            p.id === switched.activeProfileId ? ensureCoverLetterSeeded(p, prev.lang) : p
-          ),
-        };
-      });
-      showToast(t.toasts.profileSwitched(target.name));
-    },
-    [documentMode, showToast, store.profiles, t.toasts]
-  );
-
-  const handleCreateProfile = useCallback(
-    (name: string, seedOption: string) => {
-      const resolvedName = name.trim() || t.profiles.defaultNewProfileName;
-
-      setStore((prev) => {
-        let nextStore: WorkspaceStore;
-        if (seedOption === 'current') {
-          const current =
-            prev.profiles.find((p) => p.id === prev.activeProfileId) ?? prev.profiles[0];
-          nextStore = createProfile(prev, resolvedName, {
-            pilotData: current.pilotData,
-            templateId: current.templateId,
-            pageFormat: current.pageFormat,
-            htmlCode: current.htmlCode,
-            isCustomHtml: current.isCustomHtml,
-            activePresetId: current.activePresetId,
-            layoutOptions: current.layoutOptions,
-            coverLetter: current.coverLetter,
-            coverLetterHtml: current.coverLetterHtml,
-            isCustomCoverLetterHtml: current.isCustomCoverLetterHtml,
-          });
-        } else {
-          const preset = PILOT_PRESETS.find((p) => p.id === seedOption);
-          if (preset) {
-            nextStore = createProfile(prev, resolvedName, {
-              pilotData: preset.data[prev.lang],
-              templateId: preset.recommendedTemplate,
-              pageFormat: preset.recommendedFormat,
-              activePresetId: preset.id,
-            });
-          } else {
-            nextStore = createProfile(prev, resolvedName);
-          }
-        }
-
-        if (documentMode !== 'cover-letter') return nextStore;
-        return {
-          ...nextStore,
-          profiles: nextStore.profiles.map((p) =>
-            p.id === nextStore.activeProfileId ? ensureCoverLetterSeeded(p, prev.lang) : p
-          ),
-        };
-      });
-
-      showToast(t.toasts.profileCreated(resolvedName));
-    },
-    [documentMode, showToast, t.profiles.defaultNewProfileName, t.toasts]
-  );
-
-  const handleDuplicateProfile = useCallback(
-    (profileId: string) => {
-      const target = store.profiles.find((p) => p.id === profileId);
-      if (!target) return;
-      setStore((prev) => duplicateProfile(prev, profileId, t.profiles.copySuffix));
-      showToast(t.toasts.profileDuplicated(target.name));
-    },
-    [showToast, store.profiles, t.profiles.copySuffix, t.toasts]
-  );
-
-  const handleRenameProfile = useCallback(
-    (profileId: string, newName: string) => {
-      const trimmed = newName.trim();
-      if (!trimmed) return;
-      setStore((prev) => renameProfile(prev, profileId, trimmed));
-      showToast(t.toasts.profileRenamed(trimmed));
-    },
-    [showToast, t.toasts]
-  );
-
-  const handleDeleteProfile = useCallback(
-    (profileId: string) => {
-      if (store.profiles.length <= 1) {
-        showToast(t.toasts.cannotDeleteLastProfile);
-        return;
-      }
-      const target = store.profiles.find((p) => p.id === profileId);
-      setStore((prev) => deleteProfile(prev, profileId));
-      if (target) {
-        showToast(t.toasts.profileDeleted(target.name));
-      }
-    },
-    [showToast, store.profiles, t.toasts]
-  );
-
-  const triggerPdfPrint = useCallback(() => {
-    const fullName = activeProfile.pilotData.personal.fullName.trim();
-    if (documentMode === 'cover-letter') {
-      const filename = fullName
-        ? t.exportNames.coverLetterPdfWithName(fullName)
-        : t.exportNames.coverLetterPdfDefault;
-      printHtmlToVectorPdf(effectiveCoverLetterHtml, activeProfile.pageFormat, filename);
-      return;
-    }
-
-    const filename = fullName ? t.exportNames.cvPdfWithName(fullName) : t.exportNames.cvPdfDefault;
-    printHtmlToVectorPdf(activeProfile.htmlCode, activeProfile.pageFormat, filename);
-  }, [
-    activeProfile.htmlCode,
-    activeProfile.pageFormat,
-    activeProfile.pilotData.personal.fullName,
-    documentMode,
-    effectiveCoverLetterHtml,
-    t.exportNames,
-  ]);
-
-  const handleExportPdfClick = useCallback(() => {
-    const skip = localStorage.getItem(SKIP_PRINT_GUIDE_KEY) === 'true';
-    if (skip) {
-      triggerPdfPrint();
-    } else {
-      setShowPrintModal(true);
-    }
-  }, [triggerPdfPrint]);
-
-  const handleConfirmPrint = useCallback(
-    (skipFuture: boolean) => {
-      if (skipFuture) {
-        localStorage.setItem(SKIP_PRINT_GUIDE_KEY, 'true');
-      }
-      setShowPrintModal(false);
-      triggerPdfPrint();
-    },
-    [triggerPdfPrint]
-  );
-
-  const handleDownloadHtml = useCallback(() => {
-    const fullName = activeProfile.pilotData.personal.fullName.trim();
-    if (documentMode === 'cover-letter') {
-      const base = fullName
-        ? `${fullName}-${t.exportNames.coverLetterHtmlSlug}-ats`
-        : t.exportNames.coverLetterHtmlDefault;
-      downloadHtmlFile(effectiveCoverLetterHtml, base);
-    } else {
-      downloadHtmlFile(activeProfile.htmlCode, fullName || t.exportNames.cvHtmlDefault);
-    }
-    showToast(t.toasts.htmlDownloaded);
-  }, [
-    activeProfile.htmlCode,
-    activeProfile.pilotData.personal.fullName,
-    documentMode,
-    effectiveCoverLetterHtml,
-    showToast,
-    t.exportNames,
-    t.toasts.htmlDownloaded,
-  ]);
 
   const atsBadgeClass =
     atsReport.errorCount > 0 ? 'error' : atsReport.warningCount > 0 ? 'warn' : 'pass';
@@ -731,7 +160,9 @@ export function App() {
         onDocumentModeChange={handleDocumentModeChange}
         templateId={activeProfile.templateId}
         onTemplateChange={handleTemplateChange}
-        onLoadPreset={handleLoadPreset}
+        onLoadPreset={(presetId) => {
+          void handleLoadPreset(presetId);
+        }}
         atsReport={atsReport}
         onOpenAtsInspector={() => {
           setRightTab('ats');
@@ -991,11 +422,14 @@ export function App() {
           lang={lang}
           profiles={store.profiles}
           activeProfileId={activeProfile.id}
-          onSwitchProfile={handleSwitchProfile}
-          onCreateProfile={handleCreateProfile}
+          onSwitchProfile={(profileId) => handleSwitchProfile(profileId, documentMode)}
+          onCreateProfile={(name, seedOption) => {
+            void handleCreateProfile(name, seedOption, documentMode);
+          }}
           onDuplicateProfile={handleDuplicateProfile}
           onRenameProfile={handleRenameProfile}
           onDeleteProfile={handleDeleteProfile}
+          onImportProfile={handleImportProfile}
           onClose={() => setShowProfileModal(false)}
         />
       )}

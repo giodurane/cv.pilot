@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_EASA_AUTHORITY } from '../data/easaAuthorities';
 import { PILOT_PRESETS } from '../data/presets';
 import {
+  MAX_PROFILE_IMPORT_BYTES,
   WORKSPACE_V3_KEY,
   WORKSPACE_V4_KEY,
   createProfile,
   deleteProfile,
+  exportProfileToJson,
+  importProfileFromJson,
   loadWorkspaceStore,
 } from './workspaceStore';
 
@@ -65,6 +68,39 @@ describe('workspaceStore — adversarial hardening', () => {
     const loaded = loadWorkspaceStore('en');
     const ids = loaded.profiles.map((p) => p.id);
     expect(new Set(ids).size).toBe(loaded.profiles.length);
+  });
+
+  it('strips unexpected properties and sanitizes XSS in imported JSON profiles', () => {
+    const store = loadWorkspaceStore('en');
+    const exported = JSON.parse(exportProfileToJson(store.profiles[0]));
+    exported.profile.unexpectedTopLevel = 'evil';
+    exported.profile.pilotData.unexpectedNested = { exploit: true };
+    exported.profile.pilotData.personal.injectedField = 'bad';
+    exported.profile.pilotData.licenses.injectedLicense = 'bad';
+    exported.profile.pilotData.flightHours.injectedHours = '9999';
+    exported.profile.htmlCode = '<!DOCTYPE html><html><body><h1>Safe</h1><script>alert(1)</script></body></html>';
+    exported.profile.coverLetterHtml = '<p onclick="evil()">Cover</p><iframe src="https://evil.example"></iframe>';
+
+    const res = importProfileFromJson(JSON.stringify(exported), 'en');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+
+    expect('unexpectedTopLevel' in res.profile).toBe(false);
+    expect('unexpectedNested' in res.profile.pilotData).toBe(false);
+    expect('injectedField' in res.profile.pilotData.personal).toBe(false);
+    expect('injectedLicense' in res.profile.pilotData.licenses).toBe(false);
+    expect('injectedHours' in res.profile.pilotData.flightHours).toBe(false);
+    expect(res.profile.htmlCode).not.toContain('<script');
+    expect(res.profile.coverLetterHtml).not.toContain('onclick');
+    expect(res.profile.coverLetterHtml).not.toContain('<iframe');
+  });
+
+  it('rejects empty, malformed, oversized, or schema-incompatible JSON imports', () => {
+    expect(importProfileFromJson('', 'en').ok).toBe(false);
+    expect(importProfileFromJson('{not-json', 'es').ok).toBe(false);
+    expect(importProfileFromJson('{"schemaVersion":99,"profile":{}}', 'en').ok).toBe(false);
+    expect(importProfileFromJson('{"id":"x","name":"y"}', 'en').ok).toBe(false);
+    expect(importProfileFromJson('a'.repeat(MAX_PROFILE_IMPORT_BYTES + 1), 'en').ok).toBe(false);
   });
 
   it('handles huge profile names, unicode/RTL names, and never deletes the last profile', () => {

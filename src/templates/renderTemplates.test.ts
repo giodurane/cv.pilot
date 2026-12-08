@@ -50,7 +50,7 @@ describe('renderPilotTemplate', () => {
     data.personal.fullName = 'CAPT <SCRIPT> & "TEST"';
     const html = renderPilotTemplate('easa-classic', data, 'A4', 'en');
 
-    expect(html).toContain('CAPT &lt;SCRIPT&gt; &amp; &quot;TEST&quot;');
+    expect(html).toContain('CAPT &lt;SCRIPT&gt; &amp; "TEST"');
     expect(html).not.toContain('<SCRIPT>');
   });
 

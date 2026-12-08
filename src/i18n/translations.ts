@@ -309,6 +309,9 @@ export interface AppStrings {
     languageChanged: string;
     csvImported: (rows: number, totalHours: string) => string;
     csvEmpty: string;
+    csvFileTooLarge: string;
+    csvTooManyRows: string;
+    csvInvalidFileType: string;
     profileSwitched: (name: string) => string;
     profileCreated: (name: string) => string;
     profileDuplicated: (name: string) => string;
@@ -337,372 +340,7 @@ export interface AppStrings {
   };
 }
 
-export const TRANSLATIONS: Record<Language, AppStrings> = {
-  es: {
-    brandSub: 'Editor ATS de Aviación',
-    topbar: {
-      template: 'Plantilla',
-      sample: 'Ejemplo',
-      loadSamplePlaceholder: 'Cargar perfil piloto...',
-      chooseProfile: 'Elegir perfil...',
-      pageFormatAria: 'Formato de página',
-      formatA4Title: 'A4 (210 × 297 mm — EASA / Internacional)',
-      formatLetterTitle: 'US Letter (8.5 × 11 in — FAA / Norteamérica)',
-      languageAria: 'Idioma de la aplicación y plantillas',
-      atsTooltip: 'Abrir diagnóstico completo de compatibilidad ATS',
-      import: 'Importar',
-      importTitle: 'Importar un archivo .html propio para validar ATS y generar PDF',
-      downloadHtmlTitle: 'Descargar el código HTML limpio',
-      options: 'Opciones',
-      exportPdfDesktop: 'Exportar PDF (ATS)',
-      exportPdfMobile: 'PDF',
-      exportPdfTitle: 'Exportar PDF vectorial 100% seleccionable y compatible con ATS',
-      mobileTemplateLabel: 'Plantilla ATS',
-      mobilePresetLabel: 'Cargar perfil ejemplo',
-      mobileLanguageLabel: 'Idioma',
-      docModeAria: 'Modo de documento',
-      docModeCv: 'CV',
-      docModeCoverLetter: 'Carta',
-      profilesBtn: 'Perfiles',
-      profilesTitle: 'Gestionar versiones y perfiles de CV guardados',
-    },
-    tabs: {
-      preview: 'Vista Previa',
-      previewFull: 'Vista Previa PDF',
-      form: 'Formulario',
-      formFull: 'Formulario Piloto',
-      coverLetterFormFull: 'Carta de Presentación',
-      html: 'HTML',
-      htmlFull: 'Editor HTML',
-      ats: 'ATS',
-      atsFull: 'Validador ATS',
-      plaintext: 'Texto ATS',
-      plaintextFull: 'Así lo lee un ATS',
-      synced: 'Sincronizado',
-      customHtml: 'HTML personalizado',
-      leftPaneAria: 'Panel de edición',
-      rightPaneAria: 'Panel de vista previa y ATS',
-    },
-    form: {
-      customHtmlNotice:
-        'El HTML fue editado manualmente. Al editar el formulario aquí puedes re-generar el HTML sincronizado cuando quieras.',
-      syncHtmlBtn: 'Sincronizar HTML',
-      sections: {
-        personal: 'Contacto',
-        licenses: 'Licencias',
-        hours: 'Horas de Vuelo',
-        experience: 'Experiencia',
-        education: 'Formación',
-        extras: 'Certificaciones',
-        layout: 'Diseño y Orden',
-      },
-      personalTitle: 'Datos Personales y Perfil de Piloto',
-      personalDesc:
-        'Información de cabecera en texto plano limpio (sin iconos ni gráficos) para máxima extracción ATS.',
-      fullName: 'Nombre completo',
-      rankTitle: 'Titular / Rango / Flota',
-      location: 'Ubicación / Base (OACI)',
-      phone: 'Teléfono (con prefijo)',
-      email: 'Correo electrónico',
-      linkedin: 'LinkedIn / Web (opcional)',
-      nationality: 'Nacionalidad / Pasaporte',
-      availability: 'Disponibilidad / Preaviso',
-      rightToWork: 'Derecho a trabajo (Right to Work)',
-      summary: 'Perfil Profesional (Resumen ejecutivo)',
-      summaryPlaceholder:
-        'Resumen conciso de horas totales, flota, normativa (EASA Part-FCL / Part-CAT) y seguridad operacional...',
-      licensesTitle: 'Licencias EASA, Idiomas OACI y Certificado Médico',
-      licensesDesc:
-        'Los filtros ATS de aerolíneas europeas buscan primero tu licencia EASA (ATPL/CPL/fATPL), autoridad miembro, certificado médico Clase 1 y nivel lingüístico OACI.',
-      authority: 'Autoridad Aeronáutica (EASA)',
-      licenseType: 'Tipo de Licencia',
-      licenseNumber: 'Número de Licencia (opcional)',
-      medicalExpiry: 'Expiración Médico Clase 1',
-      medicalRestrictions: 'Restricciones médicas (Restrictions)',
-      medicalRestrictionsPlaceholder: 'Ninguna (o ej. VDL, VML, TML)',
-      medicalRestrictionChipsLabel: 'Códigos frecuentes EASA MED (clic para añadir/quitar)',
-      icaoLanguagesHeading: 'Competencia Lingüística OACI (máx. 3 idiomas)',
-      icaoLanguagesHint: 'Añade hasta 3 idiomas con nivel OACI (4–6) y fecha de expiración opcional.',
-      addIcaoLanguage: 'Añadir idioma',
-      icaoLanguageItem: 'Idioma OACI',
-      deleteIcaoLanguage: 'Eliminar idioma',
-      icaoLanguageName: 'Idioma',
-      icaoLevelLabel: 'Nivel OACI',
-      icaoLevel4: 'Nivel 4 (Operacional)',
-      icaoLevel5: 'Nivel 5 (Avanzado)',
-      icaoLevel6: 'Nivel 6 (Experto)',
-      icaoExpiryLabel: 'Expiración (opcional)',
-      icaoPermanentHint: 'Permanente',
-      endorsements: 'Habilitaciones / Endorsements',
-      typeRatingsHeading: 'Habilitaciones de Tipo (Type Ratings / Class Ratings)',
-      addRating: 'Añadir Rating',
-      ratingItem: 'Habilitación',
-      deleteRating: 'Eliminar habilitación',
-      aircraftClass: 'Aeronave / Clase',
-      privileges: 'Privilegios',
-      validity: 'Validez (LPC/OPC)',
-      statusDetail: 'Detalle de estado',
-      hoursTitle: 'Resumen de Horas de Vuelo',
-      hoursDesc:
-        'Deja en blanco o en 0 los campos que no apliquen; la plantilla ocultará automáticamente las columnas vacías en la tabla ATS.',
-      importCsvBtn: 'Importar Logbook CSV',
-      importCsvHint: 'Compatible con exportaciones CSV de PilotLog, LogTen Pro y ForeFlight.',
-      simulator: 'Simulador (FFS/FNPT)',
-      breakdownHeading: 'Desglose por Tipo de Aeronave',
-      addFleet: 'Añadir Flota',
-      aircraftItem: 'Aeronave',
-      deleteAircraft: 'Eliminar aeronave',
-      aircraftModel: 'Modelo de aeronave',
-      hoursLabel: 'Horas',
-      roleLabel: 'Rol (PIC / SFO / FO / FI)',
-      experienceTitle: 'Experiencia Laboral y de Vuelo',
-      experienceDesc:
-        'Incluye puestos de aviación y experiencia profesional no aeronáutica (se mostrarán en secciones separadas para máxima claridad ATS).',
-      addRole: 'Puesto Vuelo',
-      addNonAviationRole: 'No Aviación',
-      aviationRoleTag: 'Aviación',
-      nonAviationRoleTag: 'No aviación',
-      roleCategoryAria: 'Tipo de experiencia',
-      experienceItem: 'Experiencia',
-      deleteExperience: 'Eliminar experiencia',
-      roleRank: 'Puesto / Rango',
-      jobTitle: 'Puesto / Cargo',
-      operator: 'Aerolínea / Operador',
-      companyOrg: 'Empresa / Organización',
-      fleetAircraft: 'Flota / Aeronave',
-      baseLocation: 'Base / Ubicación',
-      startDate: 'Inicio',
-      endDate: 'Fin',
-      highlightsLabel: 'Logros y responsabilidades (viñetas ATS)',
-      addBullet: 'Añadir viñeta',
-      bulletPlaceholder:
-        'Describe responsabilidades operacionales, procedimientos o logros medibles...',
-      nonAviationBulletPlaceholder:
-        'Describe logros transferibles: liderazgo, trabajo en equipo, gestión bajo presión o atención al cliente...',
-      deleteBullet: 'Eliminar viñeta',
-      educationTitle: 'Formación Aeronáutica (ATO) y Académica',
-      educationDesc:
-        'Incluye tu escuela ATO, media teórica ATPL, APS MCC / JOC y estudios universitarios.',
-      addEducation: 'Añadir formación',
-      educationItem: 'Formación',
-      deleteEducation: 'Eliminar formación',
-      programDegree: 'Programa / Titulación',
-      atoUniversity: 'ATO / Universidad',
-      locationShort: 'Ubicación',
-      trainingStart: 'Inicio (Mes / Año)',
-      trainingStartMonth: 'Mes de inicio',
-      trainingStartYear: 'Año de inicio',
-      trainingEnd: 'Fin (Mes / Año)',
-      trainingEndMonth: 'Mes de fin',
-      trainingEndYear: 'Año de fin',
-      trainingCurrent: 'En curso actualmente (Present)',
-      eduDetailsLabel: 'Resultados / Detalles (media ATPL, primer intento, etc.)',
-      eduDetailsPlaceholder: 'Media teórica ATPL: 95.4% (14 asignaturas a la primera).',
-      extrasTitle: 'Certificaciones Aeronáuticas y Cursos',
-      extrasDesc:
-        'Cursos recurrentes (CRM, SEPT, Dangerous Goods, Security, UPRT) y acreditaciones adicionales.',
-      certsHeading: 'Cursos y Certificaciones Adicionales',
-      addCert: 'Añadir certificación',
-      certItem: 'Certificación',
-      deleteCert: 'Eliminar certificación',
-      certName: 'Nombre del curso / certificado',
-      certDetail: 'Detalle / Vigencia',
-      layoutTitle: 'Densidad de Página y Orden de Secciones',
-      layoutDesc:
-        'Ajusta la densidad tipográfica para encajar en 1 página y reordena u oculta secciones sin borrar tus datos.',
-      densityHeading: 'Densidad de página (ajuste de extensión)',
-      densityCompact: 'Compacto (1 pág.)',
-      densityStandard: 'Estándar',
-      densitySpacious: 'Amplio',
-      sectionOrderHeading: 'Orden y visibilidad de secciones del CV',
-      resetOrderBtn: 'Restablecer orden',
-      moveUp: 'Subir sección',
-      moveDown: 'Bajar sección',
-      visibleLabel: 'Visible',
-      hiddenLabel: 'Oculta',
-      cvSections: {
-        summary: 'Perfil Profesional',
-        licenses: 'Licencias y Habilitaciones',
-        hours: 'Resumen de Horas de Vuelo',
-        experience: 'Experiencia en Aviación',
-        otherExperience: 'Otra Experiencia Profesional',
-        education: 'Formación Aeronáutica y Académica',
-        certifications: 'Certificaciones e Idiomas',
-      },
-    },
-    htmlEditor: {
-      blocksLabel: 'Bloques ATS:',
-      regenerateFromForm: 'Regenerar desde formulario',
-      regenerateTitle: 'Regenerar el HTML limpio usando los datos del formulario y la plantilla activa',
-      copied: 'Copiado',
-      copyHtml: 'Copiar HTML',
-      statusLeft: 'HTML5 + CSS (Preview aislado y exportación PDF vectorial)',
-      lines: 'líneas',
-      chars: 'caracteres',
-    },
-    preview: {
-      onePage: '1 pág.',
-      pages: (n) => `${n} págs.`,
-      fitOnePageBtn: 'Ajustar a 1 pág.',
-      fitOnePageTitle: 'Aplicar densidad compacta para ayudar a encajar el CV en 1 sola página',
-      densityCompactShort: 'Compacto',
-      densityStandardShort: 'Estándar',
-      densitySpaciousShort: 'Amplio',
-      zoomOut: 'Alejar',
-      zoomIn: 'Acercar',
-      fit: 'Ajustar',
-      fitTitle: 'Ajustar al ancho del panel',
-      iframeTitle: 'Vista previa del currículum aeronáutico',
-      pageBreak: (from, to) => `Salto aprox. Página ${from} → ${to}`,
-    },
-    ats: {
-      categories: {
-        structure: 'Estructura DOM y Orden de Lectura',
-        formatting: 'Tipografía y Formato Técnico',
-        aviation: 'Checklist de Reclutamiento Aeronáutico',
-      },
-      plaintextTitle: 'Simulación exacta de lectura ATS',
-      plaintextDesc:
-        'Así extrae el texto un parser automático en orden DOM estricto (sin estilos CSS, imágenes ni pseudo-elementos).',
-      plaintextDescCoverLetter:
-        'Así extrae un parser ATS el texto de tu carta de presentación en orden DOM estricto.',
-      words: 'palabras',
-      chars: 'car.',
-      copied: 'Copiado',
-      copyText: 'Copiar texto',
-      emptyPlaintext: '(El documento HTML no contiene texto extraíble todavía)',
-      heroDesc:
-        'Análisis en vivo del HTML actual: detecta tablas complejas, columnas conflictivas, imágenes/SVG, tipografías no estándar y cobertura de datos clave para pilotos.',
-      heroDescCoverLetter:
-        'Análisis en vivo de tu carta de presentación ATS: verifica estructura formal, longitud óptima de 1 página, datos de contacto y alineación con palabras clave objetivo.',
-      errors: 'errores',
-      warnings: 'avisos',
-      passed: 'aprobados',
-      recommendation: 'Recomendación:',
-      keywordsTitle: (found, total) => `Palabras Clave Aeronáuticas Detectadas (${found}/${total})`,
-      missingPrefix: 'Falta:',
-    },
-    profiles: {
-      title: 'Perfiles Guardados y Copias',
-      subtitle:
-        'Crea versiones de CV adaptadas a cada aerolínea o flota, o exporta/importa copias en .json.',
-      close: 'Cerrar',
-      activeBadge: 'Activo',
-      newProfilePlaceholder: 'Nombre del perfil (ej. Iberia A320 FO)',
-      createBtn: 'Nuevo Perfil',
-      seedLabel: 'Base inicial',
-      seedCurrent: 'Clonar perfil activo actual',
-      seedBlank: 'Perfil predeterminado limpio',
-      switchBtn: 'Activar',
-      duplicateBtn: 'Duplicar',
-      renameBtn: 'Renombrar',
-      saveRenameBtn: 'Guardar',
-      cancelRenameBtn: 'Cancelar',
-      deleteBtn: 'Eliminar',
-      deleteDisabledTitle: 'Debe quedar al menos un perfil',
-      exportProfileBtn: 'Exportar Perfil (.json)',
-      copySuffix: ' (Copia)',
-      updatedAtLabel: 'Actualizado',
-      backupTitle: 'Copia de Seguridad (.json)',
-      backupDesc:
-        'Exporta todos tus perfiles en un archivo .json portable o restaura desde una copia.',
-      exportWorkspaceBtn: 'Exportar Todo (.json)',
-      importModeLabel: 'Modo de importación',
-      importMerge: 'Combinar (añadir a los actuales)',
-      importReplace: 'Reemplazar espacio de trabajo',
-      importWorkspaceBtn: 'Importar .json',
-      defaultNewProfileName: 'Nuevo Perfil',
-    },
-    coverLetter: {
-      title: 'Carta de Presentación ATS',
-      desc: 'Adapta tu carta a la aerolínea y oferta. Los datos de cabecera y licencia se sincronizan desde tu perfil de piloto activo.',
-      generateFromProfileBtn: 'Generar desde Perfil',
-      generateFromProfileTitle:
-        'Rellenar una carta ATS limpia usando los datos de tu perfil de piloto activo',
-      recipientName: 'Destinatario / Equipo de Selección',
-      companyName: 'Aerolínea / Empresa',
-      roleTitle: 'Puesto / Flota Objetivo',
-      location: 'Ciudad / Base',
-      date: 'Fecha',
-      subject: 'Asunto',
-      salutation: 'Saludo inicial',
-      opening: 'Párrafo de apertura',
-      openingPlaceholder:
-        'Indica el puesto al que aplicas, tu licencia/habilitaciones y horas totales...',
-      body: 'Cuerpo de la carta',
-      bodyPlaceholder:
-        'Destaca experiencia operacional, CRM/TEM, cumplimiento SOP y cultura de seguridad (separa párrafos con línea en blanco)...',
-      closing: 'Párrafo de cierre',
-      signature: 'Nombre en la firma',
-      targetKeywords: 'Palabras Clave ATS Objetivo (separadas por coma)',
-      targetKeywordsHint:
-        'El Validador ATS las usa para medir la alineación con la oferta (ej. A320, ATPL, CRM, TEM, SOP, PBN).',
-    },
-    printModal: {
-      title: 'Exportar PDF Vectorial 100% ATS',
-      close: 'Cerrar',
-      introBefore: 'La impresión nativa del navegador genera texto ',
-      introStrong: '100% vectorial y seleccionable',
-      introAfter:
-        ' (sin convertir tu CV en imagen), el formato más fiable para Workday, Taleo y portales de aerolíneas.',
-      step1Before: 'En ',
-      step1Strong1: 'Destino',
-      step1Mid: ', selecciona ',
-      step1Strong2: 'Guardar como PDF',
-      step1After: ' (Save as PDF).',
-      step2Before: 'Verifica que el tamaño de papel sea ',
-      step2Mid: ' y escala ',
-      step2Strong2: '100% / Predeterminado',
-      step3Before: 'En ',
-      step3Strong1: 'Más ajustes',
-      step3Mid1: ', desactiva ',
-      step3Strong2: 'Encabezados y pies de página',
-      step3Mid2: ' (para evitar la fecha o URL en los bordes) y activa ',
-      step3Strong3: 'Gráficos de fondo',
-      step3After: ' si deseas conservar el sombreado sutil de cabeceras.',
-      dontShowAgain: 'No mostrar esta guía de nuevo',
-      cancel: 'Cancelar',
-      confirm: 'Generar PDF ahora',
-    },
-    toasts: {
-      syncedFromForm: 'HTML sincronizado con los datos del formulario',
-      templateApplied: (name) => `Plantilla aplicada: ${name}`,
-      presetLoaded: (label) => `Perfil cargado: ${label}`,
-      htmlDownloaded: 'Archivo .html descargado',
-      htmlImported: (filename) => `HTML importado: ${filename}`,
-      languageChanged: 'Idioma cambiado a Español',
-      csvImported: (rows, totalHours) =>
-        `Logbook importado: ${rows} vuelos (${totalHours} h totales)`,
-      csvEmpty: 'No se detectaron columnas de horas válidas en el archivo CSV',
-      profileSwitched: (name) => `Perfil activo: ${name}`,
-      profileCreated: (name) => `Perfil creado: ${name}`,
-      profileDuplicated: (name) => `Perfil duplicado: ${name}`,
-      profileRenamed: (name) => `Perfil renombrado: ${name}`,
-      profileDeleted: (name) => `Perfil eliminado: ${name}`,
-      cannotDeleteLastProfile: 'Debe permanecer al menos un perfil en el espacio de trabajo',
-      coverLetterGenerated: 'Carta de presentación generada desde el perfil activo',
-      jsonExported: 'Copia de seguridad .json exportada',
-      jsonImported: (count, mode) =>
-        `Copia .json importada: ${count} perfil(es) (${mode === 'merge' ? 'combinados' : 'reemplazados'})`,
-      jsonImportInvalidJson: 'Error al importar: el archivo no contiene JSON válido',
-      jsonImportInvalidSchema: 'Error al importar: formato de copia cv.pilot no válido',
-      jsonImportEmptyProfiles: 'Error al importar: la copia no contiene perfiles',
-    },
-    footer: {
-      developedBy: 'Desarrollado por Giovanny Durán',
-      licenseLabel: 'Licencia GPL-3.0',
-    },
-    exportNames: {
-      coverLetterPdfWithName: (name) => `${name} - Carta de Presentación ATS`,
-      coverLetterPdfDefault: 'Carta de Presentación Piloto ATS',
-      cvPdfWithName: (name) => `${name} - CV Piloto ATS`,
-      cvPdfDefault: 'CV Piloto ATS',
-      coverLetterHtmlSlug: 'carta-presentacion',
-      coverLetterHtmlDefault: 'carta-piloto-ats',
-      cvHtmlDefault: 'cv-piloto-ats',
-    },
-  },
-  en: {
+const en: AppStrings = {
     brandSub: 'Aviation ATS CV Studio',
     topbar: {
       template: 'Template',
@@ -810,7 +448,8 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       hoursDesc:
         'Leave empty or 0 for fields that do not apply; the template automatically hides unused columns in the ATS table.',
       importCsvBtn: 'Import Logbook CSV',
-      importCsvHint: 'Works with CSV exports from PilotLog, LogTen Pro, and ForeFlight.',
+      importCsvHint:
+        'Works with CSV/TSV/TXT exports from ForeFlight, LogTen Pro, Garmin Pilot, SkyDemon, and PilotLog (max 5 MB / 25,000 rows).',
       simulator: 'Simulator (FFS/FNPT)',
       breakdownHeading: 'Flight Hours by Aircraft Type',
       addFleet: 'Add Aircraft',
@@ -1037,6 +676,9 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       csvImported: (rows, totalHours) =>
         `Logbook imported: ${rows} flights (${totalHours} total hrs)`,
       csvEmpty: 'No valid flight hour columns were found in the CSV file',
+      csvFileTooLarge: 'File exceeds the maximum allowed size of 5 MB',
+      csvTooManyRows: 'File exceeds the maximum limit of 25,000 processable rows',
+      csvInvalidFileType: 'Invalid file type. Please use .csv, .tsv, or .txt',
       profileSwitched: (name) => `Switched to profile: ${name}`,
       profileCreated: (name) => `Profile created: ${name}`,
       profileDuplicated: (name) => `Profile duplicated: ${name}`,
@@ -1063,6 +705,35 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       coverLetterHtmlSlug: 'cover-letter',
       coverLetterHtmlDefault: 'pilot-cover-letter-ats',
       cvHtmlDefault: 'cv-piloto-ats',
-    },
   },
 };
+
+export const TRANSLATIONS: Record<Language, AppStrings> = {
+  en,
+  // Fallback to English until loadTranslations('es') resolves dynamically
+  es: en,
+};
+
+let esLoadPromise: Promise<AppStrings> | null = null;
+
+export function isTranslationsLoaded(lang: Language): boolean {
+  return lang === 'en' || TRANSLATIONS.es !== TRANSLATIONS.en;
+}
+
+export async function loadTranslations(lang: Language): Promise<AppStrings> {
+  if (lang === 'en') return TRANSLATIONS.en;
+  if (TRANSLATIONS.es !== TRANSLATIONS.en) return TRANSLATIONS.es;
+  if (!esLoadPromise) {
+    esLoadPromise = import('./es').then((mod) => {
+      TRANSLATIONS.es = mod.ES_TRANSLATIONS;
+      return mod.ES_TRANSLATIONS;
+    });
+  }
+  return esLoadPromise;
+}
+
+if (import.meta.env.VITEST) {
+  const mod = await import('./es');
+  TRANSLATIONS.es = mod.ES_TRANSLATIONS;
+}
+

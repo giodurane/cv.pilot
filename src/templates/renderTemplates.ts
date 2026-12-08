@@ -11,6 +11,7 @@ import type {
   TemplateId,
   TypeRating,
 } from '../types/pilot';
+import { sanitizeHtml } from '../utils/htmlSanitizer';
 
 function escapeHtml(value: string): string {
   return value
@@ -741,7 +742,7 @@ export function renderPilotTemplate(
 
   const docTitle = `${escapeHtml(data.personal.fullName || copy.docTitleFallback)} - ${copy.docTitleSuffix}`;
 
-  return `<!DOCTYPE html>
+  return sanitizeHtml(`<!DOCTYPE html>
 <html lang="${lang}">
 <head>
   <meta charset="UTF-8" />
@@ -755,7 +756,7 @@ ${buildTemplateStyles(spec, pageFormat, density)}
 ${sections}
   </main>
 </body>
-</html>`;
+</html>`);
 }
 
 type FieldUpdater = {

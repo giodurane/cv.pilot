@@ -2,14 +2,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
+  Download,
   Pencil,
   Plus,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
-import { PILOT_PRESETS, TEMPLATES } from '../data/presets';
+import { PILOT_PRESETS_META, TEMPLATES } from '../data/presets';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { CvProfile, Language } from '../types/pilot';
+import { slugifyFilename } from '../utils/printPdf';
+import {
+  MAX_PROFILE_IMPORT_BYTES,
+  exportProfileToJson,
+  importProfileFromJson,
+} from '../utils/workspaceStore';
 
 interface ProfileManagerModalProps {
   lang: Language;
@@ -20,6 +28,7 @@ interface ProfileManagerModalProps {
   onDuplicateProfile: (profileId: string) => void;
   onRenameProfile: (profileId: string, newName: string) => void;
   onDeleteProfile: (profileId: string) => void;
+  onImportProfile?: (profile: CvProfile) => void;
   onClose: () => void;
 }
 
@@ -55,14 +64,18 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
   onDuplicateProfile,
   onRenameProfile,
   onDeleteProfile,
+  onImportProfile,
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [newProfileName, setNewProfileName] = useState('');
   const [seedOption, setSeedOption] = useState('current');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importSuccess, setImportSuccess] = useState<string | null>(null);
 
   const pStr = TRANSLATIONS[lang].profiles;
 
@@ -121,6 +134,70 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
       onRenameProfile(profileId, trimmed);
     }
     setEditingId(null);
+  };
+
+  const handleExportActiveProfile = () => {
+    const target = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
+    if (!target) return;
+    const json = exportProfileToJson(target);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cv-pilot-profile-${slugifyFilename(target.name)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (file.size > MAX_PROFILE_IMPORT_BYTES) {
+      setImportError(
+        lang === 'es'
+          ? 'El archivo supera el límite máximo permitido de 2 MB.'
+          : 'The file exceeds the maximum allowed size of 2 MB.'
+      );
+      setImportSuccess(null);
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const result = importProfileFromJson(text, lang);
+      if (!result.ok) {
+        setImportError(result.error);
+        setImportSuccess(null);
+        return;
+      }
+
+      setImportError(null);
+      if (onImportProfile) {
+        onImportProfile(result.profile);
+        setImportSuccess(
+          lang === 'es'
+            ? `Perfil "${result.profile.name}" importado correctamente.`
+            : `Profile "${result.profile.name}" imported successfully.`
+        );
+      } else {
+        setImportSuccess(
+          lang === 'es'
+            ? `Perfil "${result.profile.name}" validado correctamente.`
+            : `Profile "${result.profile.name}" validated successfully.`
+        );
+      }
+    } catch {
+      setImportError(
+        lang === 'es'
+          ? 'No se pudo leer el archivo JSON seleccionado.'
+          : 'Unable to read the selected JSON file.'
+      );
+      setImportSuccess(null);
+    }
   };
 
   return (
@@ -287,7 +364,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
               >
                 <option value="current">{pStr.seedCurrent}</option>
                 <option value="blank">{pStr.seedBlank}</option>
-                {PILOT_PRESETS.map((preset) => (
+                {PILOT_PRESETS_META.map((preset) => (
                   <option key={preset.id} value={preset.id}>
                     {preset.label[lang]}
                   </option>
@@ -303,6 +380,74 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
             </button>
           </div>
         </form>
+
+        {/* JSON backup export / import */}
+        <div className="profile-backup-box">
+          <div className="profile-backup-title">
+            {lang === 'es' ? 'Copia de seguridad local (JSON)' : 'Local JSON Backup'}
+          </div>
+          <p className="profile-backup-desc">
+            {lang === 'es'
+              ? 'Exporta el perfil activo o importa un perfil JSON validado localmente.'
+              : 'Export the active profile or import a strictly validated local JSON profile.'}
+          </p>
+          <div className="profile-backup-actions">
+            <div className="profile-backup-buttons">
+              <button
+                id="export-profile-json-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleExportActiveProfile}
+              >
+                <Download size={13} />
+                <span>{lang === 'es' ? 'Exportar JSON' : 'Export JSON'}</span>
+              </button>
+              <button
+                id="import-profile-json-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload size={13} />
+                <span>{lang === 'es' ? 'Importar JSON' : 'Import JSON'}</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                id="import-profile-json-input"
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={handleImportFileChange}
+              />
+            </div>
+          </div>
+          {importError && (
+            <p
+              role="alert"
+              style={{
+                marginTop: '8px',
+                fontSize: '12px',
+                color: '#b91c1c',
+                fontWeight: 500,
+              }}
+            >
+              {importError}
+            </p>
+          )}
+          {importSuccess && (
+            <p
+              role="status"
+              style={{
+                marginTop: '8px',
+                fontSize: '12px',
+                color: '#15803d',
+                fontWeight: 500,
+              }}
+            >
+              {importSuccess}
+            </p>
+          )}
+        </div>
       </div>
     </dialog>
   );
