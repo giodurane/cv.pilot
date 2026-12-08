@@ -152,7 +152,7 @@ describe('analyzeHtmlForAts', () => {
     const withFlex = CLEAN_CV_HTML.replace('</style>', '.r{display:flex;}</style>');
     expect(analyzeHtmlForAts(withFlex, 'en').grade).toBe('good');
 
-    const withOneError = CLEAN_CV_HTML.replace('+34 612 345 678', 'no-phone');
+    const withOneError = CLEAN_CV_HTML.replace('+34 000 000 000', 'no-phone');
     const needsWork = analyzeHtmlForAts(withOneError, 'en');
     expect(needsWork.grade).toBe('needs-work');
     expect(needsWork.checks.find((c) => c.id === 'contact')?.message).toContain('phone');

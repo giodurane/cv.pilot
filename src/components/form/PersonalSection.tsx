@@ -75,7 +75,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({ lang, data, on
             className="input"
             value={data.personal.phone}
             onChange={(e) => updatePersonal('phone', e.target.value)}
-            placeholder="+34 612 345 678"
+            placeholder="+34 000 000 000"
           />
         </div>
 
