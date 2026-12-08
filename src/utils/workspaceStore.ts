@@ -1,3 +1,4 @@
+import { normalizeEasaAuthority } from '../data/easaAuthorities';
 import { PILOT_PRESETS } from '../data/presets';
 import { defaultSectionOrderForTemplate, renderPilotTemplate } from '../templates/renderTemplates';
 import type {
@@ -5,21 +6,19 @@ import type {
   CvProfile,
   CvSectionKey,
   DensityMode,
+  IcaoLanguageEntry,
   Language,
   LayoutOptions,
   PageFormat,
   PilotCVData,
   TemplateId,
-  WorkspaceBackupEnvelope,
-  WorkspaceBackupImportResult,
   WorkspaceStore,
 } from '../types/pilot';
 
 export const WORKSPACE_V4_KEY = 'cv-pilot:workspace:v4';
 export const WORKSPACE_V3_KEY = 'cv-pilot:workspace:v3';
 
-const VALID_TEMPLATES = new Set<TemplateId>(['easa-classic', 'faa-major', 'cadet-frozen-atpl']);
-const VALID_PAGE_FORMATS = new Set<PageFormat>(['A4', 'Letter']);
+const VALID_TEMPLATES = new Set<TemplateId>(['cadet-frozen-atpl', 'easa-classic']);
 const VALID_DENSITIES = new Set<DensityMode>(['compact', 'standard', 'spacious']);
 const VALID_SECTION_KEYS = new Set<CvSectionKey>([
   'summary',
@@ -76,12 +75,17 @@ function createUniqueProfileId(existingIds: Set<string>): string {
   return candidate;
 }
 
-function isValidTemplateId(value: unknown): value is TemplateId {
-  return typeof value === 'string' && VALID_TEMPLATES.has(value as TemplateId);
+function normalizeTemplateId(value: unknown): TemplateId | null {
+  if (value === 'faa-major') return 'cadet-frozen-atpl';
+  if (typeof value === 'string' && VALID_TEMPLATES.has(value as TemplateId)) {
+    return value as TemplateId;
+  }
+  return null;
 }
 
-function isValidPageFormat(value: unknown): value is PageFormat {
-  return typeof value === 'string' && VALID_PAGE_FORMATS.has(value as PageFormat);
+function normalizePageFormat(value: unknown): PageFormat | null {
+  if (value === 'A4' || value === 'Letter') return 'A4';
+  return null;
 }
 
 function isValidDensity(value: unknown): value is DensityMode {
@@ -150,6 +154,8 @@ function isValidPilotCVData(raw: unknown): raw is PilotCVData {
     !isOptionalString(raw.licenses.licenseType) ||
     !isOptionalString(raw.licenses.licenseNumber) ||
     !isOptionalString(raw.licenses.medicalClass) ||
+    !isOptionalString(raw.licenses.medicalExpiry) ||
+    !isOptionalString(raw.licenses.medicalRestrictions) ||
     !isOptionalString(raw.licenses.icaoEnglish) ||
     !isOptionalString(raw.licenses.endorsements) ||
     !Array.isArray(raw.licenses.typeRatings) ||
@@ -171,6 +177,7 @@ function isValidPilotCVData(raw: unknown): raw is PilotCVData {
     !isOptionalString(raw.flightHours.pic) ||
     !isOptionalString(raw.flightHours.picus) ||
     !isOptionalString(raw.flightHours.sic) ||
+    !isOptionalString(raw.flightHours.fi) ||
     !isOptionalString(raw.flightHours.multiEngine) ||
     !isOptionalString(raw.flightHours.multiPilot) ||
     !isOptionalString(raw.flightHours.jetTurbine) ||
@@ -234,8 +241,53 @@ function isValidPilotCVData(raw: unknown): raw is PilotCVData {
   ) {
     return false;
   }
-  if (typeof raw.summary !== 'string' || typeof raw.languages !== 'string') return false;
+  if (typeof raw.summary !== 'string' || !isOptionalString(raw.languages)) return false;
   return true;
+}
+
+function migrateIcaoLanguages(licenses: PilotCVData['licenses']): IcaoLanguageEntry[] {
+  if (Array.isArray(licenses.icaoLanguages) && licenses.icaoLanguages.length > 0) {
+    return licenses.icaoLanguages.slice(0, 3).map((entry, idx) => ({
+      id: typeof entry.id === 'string' && entry.id ? entry.id : `icao-${idx + 1}`,
+      language: typeof entry.language === 'string' ? entry.language : 'English',
+      level: entry.level === 4 || entry.level === 5 || entry.level === 6 ? entry.level : 6,
+      expiry: typeof entry.expiry === 'string' ? entry.expiry : '',
+    }));
+  }
+
+  const legacy = (licenses.icaoEnglish ?? '').trim();
+  if (!legacy) {
+    return [{ id: 'icao-1', language: 'English', level: 6, expiry: '' }];
+  }
+  const levelMatch = legacy.match(/[456]/);
+  const parsedLevel = levelMatch ? (Number(levelMatch[0]) as 4 | 5 | 6) : 6;
+  return [{ id: 'icao-1', language: 'English', level: parsedLevel, expiry: '' }];
+}
+
+function migratePilotCVData(rawData: PilotCVData): PilotCVData {
+  const cloned = cloneValue(rawData);
+  const licenses = cloned.licenses;
+  const legacyMed = (licenses.medicalClass ?? '').trim();
+
+  return {
+    ...cloned,
+    licenses: {
+      ...licenses,
+      authority: normalizeEasaAuthority(licenses.authority),
+      medicalExpiry: typeof licenses.medicalExpiry === 'string' ? licenses.medicalExpiry : '',
+      medicalRestrictions:
+        typeof licenses.medicalRestrictions === 'string'
+          ? licenses.medicalRestrictions
+          : legacyMed && !/class\s*1|clase\s*1/i.test(legacyMed)
+            ? legacyMed
+            : '',
+      icaoLanguages: migrateIcaoLanguages(licenses),
+    },
+    flightHours: {
+      ...cloned.flightHours,
+      fi: typeof cloned.flightHours.fi === 'string' ? cloned.flightHours.fi : '',
+    },
+  };
 }
 
 function createDefaultCoverLetter(lang: Language, pilotData?: PilotCVData): CoverLetterData {
@@ -308,13 +360,15 @@ function normalizeProfile(raw: unknown, fallbackLang: Language): CvProfile | nul
   if (!isPlainObject(raw)) return null;
   if (typeof raw.id !== 'string' || raw.id.trim().length === 0) return null;
   if (typeof raw.name !== 'string' || raw.name.trim().length === 0) return null;
-  if (!isValidTemplateId(raw.templateId)) return null;
-  if (!isValidPageFormat(raw.pageFormat)) return null;
+  const templateId = normalizeTemplateId(raw.templateId);
+  if (!templateId) return null;
+  const pageFormat = normalizePageFormat(raw.pageFormat);
+  if (!pageFormat) return null;
   if (typeof raw.htmlCode !== 'string' || raw.htmlCode.length === 0) return null;
   if (!isValidPilotCVData(raw.pilotData)) return null;
 
   const now = new Date().toISOString();
-  const pilotData = cloneValue(raw.pilotData);
+  const pilotData = migratePilotCVData(raw.pilotData);
 
   return {
     id: raw.id.trim(),
@@ -322,12 +376,12 @@ function normalizeProfile(raw: unknown, fallbackLang: Language): CvProfile | nul
     createdAt: typeof raw.createdAt === 'string' && raw.createdAt ? raw.createdAt : now,
     updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : now,
     pilotData,
-    templateId: raw.templateId,
-    pageFormat: raw.pageFormat,
+    templateId,
+    pageFormat,
     htmlCode: raw.htmlCode,
     isCustomHtml: Boolean(raw.isCustomHtml),
     activePresetId: typeof raw.activePresetId === 'string' ? raw.activePresetId : null,
-    layoutOptions: normalizeLayoutOptions(raw.layoutOptions, raw.templateId),
+    layoutOptions: normalizeLayoutOptions(raw.layoutOptions, templateId),
     coverLetter: normalizeCoverLetter(raw.coverLetter, fallbackLang, pilotData),
     coverLetterHtml: typeof raw.coverLetterHtml === 'string' ? raw.coverLetterHtml : '',
     isCustomCoverLetterHtml: Boolean(raw.isCustomCoverLetterHtml),
@@ -440,10 +494,12 @@ function tryMigrateV3Store(defaultLang: Language): WorkspaceStore | null {
       candidatePilotData.personal.location = '';
     }
 
+    const templateId = normalizeTemplateId(parsed.templateId);
+    const pageFormat = normalizePageFormat(parsed.pageFormat);
     if (
       !isValidPilotCVData(candidatePilotData) ||
-      !isValidTemplateId(parsed.templateId) ||
-      !isValidPageFormat(parsed.pageFormat) ||
+      !templateId ||
+      !pageFormat ||
       typeof parsed.htmlCode !== 'string' ||
       parsed.htmlCode.length === 0
     ) {
@@ -452,7 +508,7 @@ function tryMigrateV3Store(defaultLang: Language): WorkspaceStore | null {
 
     const lang: Language =
       parsed.lang === 'es' ? 'es' : parsed.lang === 'en' ? 'en' : defaultLang;
-    const pilotData = candidatePilotData;
+    const pilotData = migratePilotCVData(candidatePilotData);
     const now = new Date().toISOString();
     const id = createProfileId();
     const profileName =
@@ -464,12 +520,12 @@ function tryMigrateV3Store(defaultLang: Language): WorkspaceStore | null {
       createdAt: now,
       updatedAt: now,
       pilotData,
-      templateId: parsed.templateId,
-      pageFormat: parsed.pageFormat,
+      templateId,
+      pageFormat,
       htmlCode: parsed.htmlCode,
       isCustomHtml: Boolean(parsed.isCustomHtml),
       activePresetId: typeof parsed.activePresetId === 'string' ? parsed.activePresetId : null,
-      layoutOptions: normalizeLayoutOptions(parsed.layoutOptions, parsed.templateId),
+      layoutOptions: normalizeLayoutOptions(parsed.layoutOptions, templateId),
       coverLetter: createDefaultCoverLetter(lang, pilotData),
       coverLetterHtml: '',
       isCustomCoverLetterHtml: false,
@@ -627,127 +683,5 @@ export function switchProfile(store: WorkspaceStore, profileId: string): Workspa
   return {
     ...store,
     activeProfileId: profileId,
-  };
-}
-
-export function exportWorkspaceBackupJson(store: WorkspaceStore, profileId?: string): string {
-  const target =
-    profileId !== undefined
-      ? store.profiles.find((p) => p.id === profileId)
-      : undefined;
-
-  const envelope: WorkspaceBackupEnvelope = target
-    ? {
-        app: 'cv.pilot',
-        schemaVersion: 1,
-        exportedAt: new Date().toISOString(),
-        mode: 'profile',
-        activeProfileId: target.id,
-        profiles: [cloneValue(target)],
-      }
-    : {
-        app: 'cv.pilot',
-        schemaVersion: 1,
-        exportedAt: new Date().toISOString(),
-        mode: 'workspace',
-        activeProfileId: store.activeProfileId,
-        profiles: cloneValue(store.profiles),
-      };
-
-  return JSON.stringify(envelope, null, 2);
-}
-
-export function importWorkspaceBackupJson(
-  jsonText: string,
-  currentStore: WorkspaceStore,
-  mode: 'merge' | 'replace' = 'merge'
-): WorkspaceBackupImportResult {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonText);
-  } catch {
-    return { ok: false, error: 'invalid_json' };
-  }
-
-  if (
-    !isPlainObject(parsed) ||
-    parsed.app !== 'cv.pilot' ||
-    parsed.schemaVersion !== 1 ||
-    !Array.isArray(parsed.profiles)
-  ) {
-    return { ok: false, error: 'invalid_schema' };
-  }
-
-  if (parsed.profiles.length === 0) {
-    return { ok: false, error: 'empty_profiles' };
-  }
-
-  const normalized: CvProfile[] = [];
-  for (const item of parsed.profiles) {
-    const profile = normalizeProfile(item, currentStore.lang);
-    if (!profile) {
-      return { ok: false, error: 'invalid_schema' };
-    }
-    normalized.push(profile);
-  }
-
-  if (mode === 'replace') {
-    const usedIds = new Set<string>();
-    const idMap = new Map<string, string>();
-    const deduped: CvProfile[] = normalized.map((profile) => {
-      let nextId = profile.id;
-      if (usedIds.has(nextId)) {
-        nextId = createUniqueProfileId(usedIds);
-      }
-      usedIds.add(nextId);
-      if (!idMap.has(profile.id)) {
-        idMap.set(profile.id, nextId);
-      }
-      return nextId === profile.id ? profile : { ...profile, id: nextId };
-    });
-
-    const requestedActiveId =
-      typeof parsed.activeProfileId === 'string' ? idMap.get(parsed.activeProfileId) : undefined;
-    const nextActiveId =
-      requestedActiveId && deduped.some((p) => p.id === requestedActiveId)
-        ? requestedActiveId
-        : deduped[0].id;
-
-    return {
-      ok: true,
-      store: {
-        ...currentStore,
-        activeProfileId: nextActiveId,
-        profiles: deduped,
-      },
-      importedCount: deduped.length,
-    };
-  }
-
-  // Merge mode
-  const usedIds = new Set(currentStore.profiles.map((p) => p.id));
-  const deduped: CvProfile[] = normalized.map((profile) => {
-    let nextId = profile.id;
-    if (usedIds.has(nextId)) {
-      nextId = createUniqueProfileId(usedIds);
-    }
-    usedIds.add(nextId);
-    return nextId === profile.id ? profile : { ...profile, id: nextId };
-  });
-
-  const existingProfiles = cloneValue(currentStore.profiles);
-  const mergedProfiles = [...existingProfiles, ...deduped];
-  const nextActiveId = existingProfiles.some((p) => p.id === currentStore.activeProfileId)
-    ? currentStore.activeProfileId
-    : mergedProfiles[0].id;
-
-  return {
-    ok: true,
-    store: {
-      ...currentStore,
-      activeProfileId: nextActiveId,
-      profiles: mergedProfiles,
-    },
-    importedCount: deduped.length,
   };
 }

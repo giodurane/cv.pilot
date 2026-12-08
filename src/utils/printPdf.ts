@@ -29,9 +29,9 @@ export function sanitizePreviewHtml(rawHtml: string): string {
  * Ensures the HTML document has a proper @page print rule matching the chosen
  * page format (A4 or Letter) and clean print color rendering.
  */
-export function buildPrintableHtml(rawHtml: string, pageFormat: PageFormat): string {
+export function buildPrintableHtml(rawHtml: string, _pageFormat: PageFormat = 'A4'): string {
   const safeHtml = sanitizePreviewHtml(rawHtml);
-  const pageSize = pageFormat === 'Letter' ? 'letter' : 'A4';
+  const pageSize = 'A4';
   const hasPageRule = /@page\s*\{/i.test(safeHtml);
 
   const printOverrideStyle = `<style data-cv-pilot-print="true">

@@ -37,13 +37,12 @@ describe('renderPilotTemplate', () => {
     }
   });
 
-  it('sets the @page size rule according to A4 or Letter page format', () => {
+  it('sets the @page size rule to A4', () => {
     const data = PILOT_PRESETS[0].data.en;
-    const a4 = renderPilotTemplate('easa-classic', data, 'A4', 'en');
-    const letter = renderPilotTemplate('easa-classic', data, 'Letter', 'en');
+    const a4 = renderPilotTemplate('cadet-frozen-atpl', data, 'A4', 'en');
 
     expect(a4).toContain('size: A4;');
-    expect(letter).toContain('size: letter;');
+    expect(TEMPLATES[0].id).toBe('cadet-frozen-atpl');
   });
 
   it('escapes HTML special characters in user input to prevent broken markup or XSS', () => {
@@ -55,27 +54,43 @@ describe('renderPilotTemplate', () => {
     expect(html).not.toContain('<SCRIPT>');
   });
 
-  it('localizes section headings cleanly between English and Spanish across all templates', () => {
+  it('localizes section headings cleanly between English and Spanish across EASA templates', () => {
     const dataEn = PILOT_PRESETS[0].data.en;
     const dataEs = PILOT_PRESETS[0].data.es;
 
     expect(renderPilotTemplate('easa-classic', dataEn, 'A4', 'en')).toContain('Professional Profile');
     expect(renderPilotTemplate('easa-classic', dataEs, 'A4', 'es')).toContain('Perfil Profesional');
 
-    expect(renderPilotTemplate('faa-major', dataEn, 'Letter', 'en')).toContain('Executive Flight Summary');
-    expect(renderPilotTemplate('faa-major', dataEs, 'Letter', 'es')).toContain('Resumen Ejecutivo de Vuelo');
-
     expect(renderPilotTemplate('cadet-frozen-atpl', dataEn, 'A4', 'en')).toContain('Pilot Profile &amp; Objective');
     expect(renderPilotTemplate('cadet-frozen-atpl', dataEs, 'A4', 'es')).toContain('Objetivo y Perfil de Piloto');
   });
 
+  it('renders FI hours, Medical Class 1 expiry/restrictions, and up to 3 ICAO languages', () => {
+    const data = structuredClone(PILOT_PRESETS[0].data.en);
+    data.flightHours.fi = '1,300';
+    data.licenses.medicalExpiry = '10/2028';
+    data.licenses.medicalRestrictions = 'VDL, TML';
+    data.licenses.icaoLanguages = [
+      { id: '1', language: 'English', level: 6, expiry: '' },
+      { id: '2', language: 'Spanish', level: 6, expiry: '' },
+      { id: '3', language: 'French', level: 4, expiry: '05/2028' },
+    ];
+
+    const html = renderPilotTemplate('easa-classic', data, 'A4', 'en');
+    expect(html).toContain('<th scope="col">FI (Instructor)</th>');
+    expect(html).toContain('1,300 h');
+    expect(html).toContain('EASA Class 1 — Valid until 10/2028 — Restrictions: VDL, TML');
+    expect(html).toContain('English — Level 6 (Permanent)');
+    expect(html).toContain('French — Level 4 (Exp: 05/2028)');
+  });
+
   it('omits empty hours columns and empty optional sections cleanly', () => {
-    const data = structuredClone(PILOT_PRESETS[1].data.en);
+    const data = structuredClone(PILOT_PRESETS[0].data.en);
     data.summary = '';
     data.experience = [];
     data.education = [];
     data.certifications = [];
-    data.languages = '';
+    data.flightHours.picus = '0';
 
     const html = renderPilotTemplate('cadet-frozen-atpl', data, 'A4', 'en');
     expect(html).not.toContain('Pilot Profile &amp; Objective');
@@ -127,7 +142,7 @@ describe('renderPilotTemplate', () => {
     });
 
     expect(html).not.toContain('<h2>Professional Profile</h2>');
-    expect(html).not.toContain('<h2>Additional Certifications &amp; Languages</h2>');
+    expect(html).not.toContain('<h2>Additional Certifications</h2>');
 
     const hoursIdx = html.indexOf('<h2>Flight Time Summary</h2>');
     const licensesIdx = html.indexOf('<h2>Licenses, Ratings &amp; Medical Certificate</h2>');
@@ -154,12 +169,12 @@ describe('syncKnownFieldsFromHtml', () => {
 
     const editedHtml = html
       .replaceAll(base.personal.fullName, 'CAPT. NEW NAME')
-      .replace(base.languages, 'English (ICAO 6)');
+      .replace(base.licenses.endorsements, 'IR(A) ME, PBN');
 
     const synced = syncKnownFieldsFromHtml(editedHtml, base);
     expect(synced).not.toBeNull();
     expect(synced?.personal.fullName).toBe('CAPT. NEW NAME');
-    expect(synced?.languages).toBe('English (ICAO 6)');
+    expect(synced?.licenses.endorsements).toBe('IR(A) ME, PBN');
   });
 });
 

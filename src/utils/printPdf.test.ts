@@ -24,13 +24,11 @@ describe('buildPrintableHtml', () => {
     expect(printable.match(/@page\s*\{/g)?.length).toBe(1);
   });
 
-  it('wraps raw HTML fragments and injects the selected @page size', () => {
+  it('wraps raw HTML fragments and injects the A4 @page size', () => {
     const fragment = '<h1>PILOT</h1><p>ATPL(A)</p>';
-    const printableLetter = buildPrintableHtml(fragment, 'Letter');
     const printableA4 = buildPrintableHtml(fragment, 'A4');
 
-    expect(printableLetter).toContain('<!DOCTYPE html>');
-    expect(printableLetter).toContain('size: letter;');
+    expect(printableA4).toContain('<!DOCTYPE html>');
     expect(printableA4).toContain('size: A4;');
   });
 });

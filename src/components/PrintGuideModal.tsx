@@ -22,7 +22,7 @@ function isPointerOutside(event: PointerEvent, dialog: HTMLDialogElement): boole
 
 export const PrintGuideModal: React.FC<PrintGuideModalProps> = ({
   lang,
-  pageFormat,
+  pageFormat: _pageFormat,
   onConfirmPrint,
   onClose,
 }) => {
@@ -104,7 +104,7 @@ export const PrintGuideModal: React.FC<PrintGuideModalProps> = ({
         </li>
         <li>
           {m.step2Before}
-          <strong>{pageFormat === 'Letter' ? 'US Letter' : 'A4'}</strong>
+          <strong>A4</strong>
           {m.step2Mid}
           <strong>{m.step2Strong2}</strong>.
         </li>

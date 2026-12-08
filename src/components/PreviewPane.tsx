@@ -18,7 +18,6 @@ interface PreviewPaneProps {
 // US Letter: 8.5in x 11in = 816px x 1056px
 const PAGE_DIMENSIONS: Record<PageFormat, { width: number; height: number }> = {
   A4: { width: 794, height: 1123 },
-  Letter: { width: 816, height: 1056 },
 };
 
 export const PreviewPane: React.FC<PreviewPaneProps> = ({
@@ -97,7 +96,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({
         <div className="preview-toolbar">
           <span className="mono" style={{ fontSize: '11.5px', color: 'var(--ink-muted)', whiteSpace: 'nowrap' }}>
             {pageFormat}
-            <span className="hide-xs">{pageFormat === 'Letter' ? ' · 8.5×11 in' : ' · 210×297 mm'}</span>
+            <span className="hide-xs"> · 210×297 mm</span>
           </span>
           <span className={`page-metric mono ${pageCount > 1 ? 'multi' : ''}`}>
             {pageCount === 1 ? t.onePage : t.pages(pageCount)}

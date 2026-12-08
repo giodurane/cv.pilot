@@ -4,11 +4,11 @@ import { parseLogbookCsv } from './logbookParser';
 describe('parseLogbookCsv', () => {
   it('parses decimal flight hours and aggregates totals and fleet breakdown (LogTen / ForeFlight style)', () => {
     const csv = [
-      'Date,Aircraft Type,Aircraft ID,TotalTime,PIC,SIC,Night,ActualInstrument,SimulatedInstrument,MultiEngine,Turbine,Simulator',
-      '2026-01-10,A320,EC-AAA,2.5,0,2.5,1.0,2.2,0,2.5,2.5,0',
-      '2026-01-11,A320,EC-BBB,3.0,3.0,0,0.5,2.8,0,3.0,3.0,0',
-      '2026-01-12,C172,EC-CCC,1.5,1.5,0,0,0,0.5,0,0,0',
-      '2026-01-15,A320 FFS,,0,0,0,0,0,0,0,0,4.0',
+      'Date,Aircraft Type,Aircraft ID,TotalTime,PIC,SIC,FI,Night,ActualInstrument,SimulatedInstrument,MultiEngine,Turbine,Simulator',
+      '2026-01-10,A320,EC-AAA,2.5,0,2.5,0,1.0,2.2,0,2.5,2.5,0',
+      '2026-01-11,A320,EC-BBB,3.0,3.0,0,0,0.5,2.8,0,3.0,3.0,0',
+      '2026-01-12,C172,EC-CCC,1.5,1.5,0,1.5,0,0,0.5,0,0,0',
+      '2026-01-15,A320 FFS,,0,0,0,0,0,0,0,0,0,4.0',
     ].join('\n');
 
     const result = parseLogbookCsv(csv);
@@ -16,6 +16,7 @@ describe('parseLogbookCsv', () => {
     expect(result.flightHours.totalTime).toBe('7');
     expect(result.flightHours.pic).toBe('4.5');
     expect(result.flightHours.sic).toBe('2.5');
+    expect(result.flightHours.fi).toBe('1.5');
     expect(result.flightHours.night).toBe('1.5');
     expect(result.flightHours.ifr).toBe('5.5');
     expect(result.flightHours.multiEngine).toBe('5.5');

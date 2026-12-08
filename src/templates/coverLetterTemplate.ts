@@ -49,18 +49,6 @@ const COVER_LETTER_SPECS: Record<TemplateId, CoverLetterThemeSpec> = {
     h1Size: '17pt',
     borderBottom: '1.8pt solid #0f294a',
   },
-  'faa-major': {
-    contactSeparator: '  |  ',
-    pageMargin: '14mm 16mm',
-    fontFamily: 'Calibri, Arial, Helvetica, sans-serif',
-    fontSize: '10pt',
-    lineHeight: '1.46',
-    textColor: '#111111',
-    accentColor: '#111111',
-    topAlign: 'center',
-    h1Size: '18pt',
-    borderBottom: '1.8pt solid #111111',
-  },
   'cadet-frozen-atpl': {
     contactSeparator: ' · ',
     pageMargin: '15mm 18mm',
@@ -102,13 +90,13 @@ export function renderCoverLetterTemplate(
   pilotData: PilotCVData,
   coverLetter: CoverLetterData,
   templateId: TemplateId,
-  pageFormat: PageFormat,
+  _pageFormat: PageFormat,
   lang: Language
 ): string {
   const spec = Object.hasOwn(COVER_LETTER_SPECS, templateId)
     ? COVER_LETTER_SPECS[templateId]
-    : COVER_LETTER_SPECS['easa-classic'];
-  const pageSizeCss = pageFormat === 'Letter' ? 'letter' : 'A4';
+    : COVER_LETTER_SPECS['cadet-frozen-atpl'];
+  const pageSizeCss = 'A4';
 
   const fullName = nonEmpty(pilotData.personal.fullName);
   const rankTitle = nonEmpty(pilotData.personal.rankTitle);

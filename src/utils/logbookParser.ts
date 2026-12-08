@@ -107,6 +107,7 @@ type ColumnMap = {
   pic: number;
   picus: number;
   sic: number;
+  fi: number;
   multiEngine: number;
   multiPilot: number;
   jetTurbine: number;
@@ -121,6 +122,7 @@ const HEADER_ALIASES: Record<string, string[]> = {
   pic: ['pic', 'p1', 'pilotincmd', 'pilotincommand', 'command'],
   picus: ['picus', 'p1us', 'picundersupervision'],
   sic: ['sic', 'p2', 'copilot', 'firstofficer', 'secondincommand', 'fo'],
+  fi: ['fi', 'instructor', 'flightinstructor', 'dualgiven', 'instructorhours', 'instructortime'],
   multiEngine: ['multiengine', 'me', 'mel', 'metime', 'multienginetime'],
   multiPilot: ['multipilot', 'mp', 'mpa', 'multipilottime', 'mcc'],
   jetTurbine: ['turbine', 'jet', 'turbofan', 'turboprop', 'turbinepic', 'jettime', 'turbinetime'],
@@ -164,6 +166,7 @@ function mapColumns(rawHeaders: string[]): ColumnMap {
     pic: findFirstMatch(headers, HEADER_ALIASES.pic),
     picus: findFirstMatch(headers, HEADER_ALIASES.picus),
     sic: findFirstMatch(headers, HEADER_ALIASES.sic),
+    fi: findFirstMatch(headers, HEADER_ALIASES.fi),
     multiEngine: findFirstMatch(headers, HEADER_ALIASES.multiEngine),
     multiPilot: findFirstMatch(headers, HEADER_ALIASES.multiPilot),
     jetTurbine: findFirstMatch(headers, HEADER_ALIASES.jetTurbine),
@@ -196,6 +199,7 @@ function emptyFlightHours(): PilotCVData['flightHours'] {
     pic: '0',
     picus: '0',
     sic: '0',
+    fi: '0',
     multiEngine: '0',
     multiPilot: '0',
     jetTurbine: '0',
@@ -225,6 +229,7 @@ export function parseLogbookCsv(csvContent: string): LogbookParseResult {
     pic: 0,
     picus: 0,
     sic: 0,
+    fi: 0,
     multiEngine: 0,
     multiPilot: 0,
     jetTurbine: 0,
@@ -251,6 +256,7 @@ export function parseLogbookCsv(csvContent: string): LogbookParseResult {
     totals.pic += pic;
     totals.picus += picus;
     totals.sic += sic;
+    totals.fi += cols.fi >= 0 ? parseDurationHours(cells[cols.fi]) : 0;
     totals.multiEngine += cols.multiEngine >= 0 ? parseDurationHours(cells[cols.multiEngine]) : 0;
     totals.multiPilot += cols.multiPilot >= 0 ? parseDurationHours(cells[cols.multiPilot]) : 0;
     totals.jetTurbine += cols.jetTurbine >= 0 ? parseDurationHours(cells[cols.jetTurbine]) : 0;
@@ -286,6 +292,7 @@ export function parseLogbookCsv(csvContent: string): LogbookParseResult {
       pic: formatHoursNumber(totals.pic),
       picus: formatHoursNumber(totals.picus),
       sic: formatHoursNumber(totals.sic),
+      fi: formatHoursNumber(totals.fi),
       multiEngine: formatHoursNumber(totals.multiEngine),
       multiPilot: formatHoursNumber(totals.multiPilot),
       jetTurbine: formatHoursNumber(totals.jetTurbine),

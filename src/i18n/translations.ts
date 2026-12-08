@@ -75,8 +75,22 @@ export interface AppStrings {
     authority: string;
     licenseType: string;
     licenseNumber: string;
-    icaoEnglish: string;
-    medicalClass: string;
+    medicalExpiry: string;
+    medicalRestrictions: string;
+    medicalRestrictionsPlaceholder: string;
+    medicalRestrictionChipsLabel: string;
+    icaoLanguagesHeading: string;
+    icaoLanguagesHint: string;
+    addIcaoLanguage: string;
+    icaoLanguageItem: string;
+    deleteIcaoLanguage: string;
+    icaoLanguageName: string;
+    icaoLevelLabel: string;
+    icaoLevel4: string;
+    icaoLevel5: string;
+    icaoLevel6: string;
+    icaoExpiryLabel: string;
+    icaoPermanentHint: string;
     endorsements: string;
     typeRatingsHeading: string;
     addRating: string;
@@ -128,13 +142,17 @@ export interface AppStrings {
     programDegree: string;
     atoUniversity: string;
     locationShort: string;
-    period: string;
+    trainingStart: string;
+    trainingStartMonth: string;
+    trainingStartYear: string;
+    trainingEnd: string;
+    trainingEndMonth: string;
+    trainingEndYear: string;
+    trainingCurrent: string;
     eduDetailsLabel: string;
     eduDetailsPlaceholder: string;
     extrasTitle: string;
     extrasDesc: string;
-    languagesLabel: string;
-    languagesPlaceholder: string;
     certsHeading: string;
     addCert: string;
     certItem: string;
@@ -346,7 +364,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       docModeCv: 'CV',
       docModeCoverLetter: 'Carta',
       profilesBtn: 'Perfiles',
-      profilesTitle: 'Gestionar perfiles guardados y copias .json',
+      profilesTitle: 'Gestionar versiones y perfiles de CV guardados',
     },
     tabs: {
       preview: 'Vista Previa',
@@ -392,15 +410,29 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       rightToWork: 'Derecho a trabajo (Right to Work)',
       summary: 'Perfil Profesional (Resumen ejecutivo)',
       summaryPlaceholder:
-        'Resumen conciso de horas totales, flota, normativa (EASA Part-CAT / FAA Part 121) y seguridad operacional...',
-      licensesTitle: 'Licencias, Habilitaciones y Certificado Médico',
+        'Resumen conciso de horas totales, flota, normativa (EASA Part-FCL / Part-CAT) y seguridad operacional...',
+      licensesTitle: 'Licencias EASA, Idiomas OACI y Certificado Médico',
       licensesDesc:
-        'Los filtros ATS de aerolíneas buscan primero tu licencia (ATPL/CPL), autoridad (EASA/FAA), certificado médico Clase 1 y nivel de inglés OACI.',
-      authority: 'Autoridad Aeronáutica',
+        'Los filtros ATS de aerolíneas europeas buscan primero tu licencia EASA (ATPL/CPL/fATPL), autoridad miembro, certificado médico Clase 1 y nivel lingüístico OACI.',
+      authority: 'Autoridad Aeronáutica (EASA)',
       licenseType: 'Tipo de Licencia',
       licenseNumber: 'Número de Licencia (opcional)',
-      icaoEnglish: 'Competencia Lingüística OACI',
-      medicalClass: 'Certificado Médico',
+      medicalExpiry: 'Expiración Médico Clase 1',
+      medicalRestrictions: 'Restricciones médicas (Restrictions)',
+      medicalRestrictionsPlaceholder: 'Ninguna (o ej. VDL, VML, TML)',
+      medicalRestrictionChipsLabel: 'Códigos frecuentes EASA MED (clic para añadir/quitar)',
+      icaoLanguagesHeading: 'Competencia Lingüística OACI (máx. 3 idiomas)',
+      icaoLanguagesHint: 'Añade hasta 3 idiomas con nivel OACI (4–6) y fecha de expiración opcional.',
+      addIcaoLanguage: 'Añadir idioma',
+      icaoLanguageItem: 'Idioma OACI',
+      deleteIcaoLanguage: 'Eliminar idioma',
+      icaoLanguageName: 'Idioma',
+      icaoLevelLabel: 'Nivel OACI',
+      icaoLevel4: 'Nivel 4 (Operacional)',
+      icaoLevel5: 'Nivel 5 (Avanzado)',
+      icaoLevel6: 'Nivel 6 (Experto)',
+      icaoExpiryLabel: 'Expiración (opcional)',
+      icaoPermanentHint: 'Permanente',
       endorsements: 'Habilitaciones / Endorsements',
       typeRatingsHeading: 'Habilitaciones de Tipo (Type Ratings / Class Ratings)',
       addRating: 'Añadir Rating',
@@ -422,7 +454,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       deleteAircraft: 'Eliminar aeronave',
       aircraftModel: 'Modelo de aeronave',
       hoursLabel: 'Horas',
-      roleLabel: 'Rol (PIC / SFO / FO / Dual)',
+      roleLabel: 'Rol (PIC / SFO / FO / FI)',
       experienceTitle: 'Experiencia Laboral y de Vuelo',
       experienceDesc:
         'Incluye puestos de aviación y experiencia profesional no aeronáutica (se mostrarán en secciones separadas para máxima claridad ATS).',
@@ -457,14 +489,18 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       programDegree: 'Programa / Titulación',
       atoUniversity: 'ATO / Universidad',
       locationShort: 'Ubicación',
-      period: 'Periodo',
+      trainingStart: 'Inicio (Mes / Año)',
+      trainingStartMonth: 'Mes de inicio',
+      trainingStartYear: 'Año de inicio',
+      trainingEnd: 'Fin (Mes / Año)',
+      trainingEndMonth: 'Mes de fin',
+      trainingEndYear: 'Año de fin',
+      trainingCurrent: 'En curso actualmente (Present)',
       eduDetailsLabel: 'Resultados / Detalles (media ATPL, primer intento, etc.)',
       eduDetailsPlaceholder: 'Media teórica ATPL: 95.4% (14 asignaturas a la primera).',
-      extrasTitle: 'Certificaciones Aeronáuticas e Idiomas',
+      extrasTitle: 'Certificaciones Aeronáuticas y Cursos',
       extrasDesc:
-        'Cursos recurrentes (CRM, SEPT, Dangerous Goods, Security, UPRT) e idiomas adicionales.',
-      languagesLabel: 'Idiomas (con nivel OACI / MCER)',
-      languagesPlaceholder: 'Español (Nativo) · Inglés (OACI Nivel 6) · Francés (B1)',
+        'Cursos recurrentes (CRM, SEPT, Dangerous Goods, Security, UPRT) y acreditaciones adicionales.',
       certsHeading: 'Cursos y Certificaciones Adicionales',
       addCert: 'Añadir certificación',
       certItem: 'Certificación',
@@ -692,7 +728,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       docModeCv: 'CV',
       docModeCoverLetter: 'Cover Letter',
       profilesBtn: 'Profiles',
-      profilesTitle: 'Manage saved CV profiles & .json backups',
+      profilesTitle: 'Manage saved CV profiles & versions',
     },
     tabs: {
       preview: 'Preview',
@@ -738,15 +774,29 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       rightToWork: 'Right to Work',
       summary: 'Professional Summary',
       summaryPlaceholder:
-        'Concise summary of total flight hours, fleet experience, regulatory framework (EASA Part-CAT / FAA Part 121) and safety record...',
-      licensesTitle: 'Licenses, Ratings & Medical Certificate',
+        'Concise summary of total flight hours, fleet experience, regulatory framework (EASA Part-FCL / Part-CAT) and safety record...',
+      licensesTitle: 'EASA Licenses, ICAO Languages & Medical Certificate',
       licensesDesc:
-        'Airline ATS filters look first for your license (ATPL/CPL/ATP), authority (EASA/FAA), Class 1 Medical and ICAO English level.',
-      authority: 'Aviation Authority',
+        'European airline ATS filters look first for your EASA license (ATPL/CPL/fATPL), member authority, Class 1 Medical and ICAO language level.',
+      authority: 'Aviation Authority (EASA)',
       licenseType: 'License / Certificate Type',
       licenseNumber: 'License Number (optional)',
-      icaoEnglish: 'ICAO Language Proficiency',
-      medicalClass: 'Medical Certificate',
+      medicalExpiry: 'Class 1 Medical Expiry',
+      medicalRestrictions: 'Medical Restrictions',
+      medicalRestrictionsPlaceholder: 'None (or e.g. VDL, VML, TML)',
+      medicalRestrictionChipsLabel: 'Common EASA MED codes (click to toggle)',
+      icaoLanguagesHeading: 'ICAO Language Proficiency (max 3 languages)',
+      icaoLanguagesHint: 'Add up to 3 languages with ICAO level (4–6) and optional expiration date.',
+      addIcaoLanguage: 'Add language',
+      icaoLanguageItem: 'ICAO Language',
+      deleteIcaoLanguage: 'Remove language',
+      icaoLanguageName: 'Language',
+      icaoLevelLabel: 'ICAO Level',
+      icaoLevel4: 'Level 4 (Operational)',
+      icaoLevel5: 'Level 5 (Extended)',
+      icaoLevel6: 'Level 6 (Expert)',
+      icaoExpiryLabel: 'Expiry (optional)',
+      icaoPermanentHint: 'Permanent',
       endorsements: 'Endorsements & Privileges',
       typeRatingsHeading: 'Type Ratings / Class Ratings',
       addRating: 'Add Rating',
@@ -768,7 +818,7 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       deleteAircraft: 'Remove aircraft',
       aircraftModel: 'Aircraft model',
       hoursLabel: 'Hours',
-      roleLabel: 'Role (PIC / SFO / FO / Dual)',
+      roleLabel: 'Role (PIC / SFO / FO / FI)',
       experienceTitle: 'Flight & Professional Experience',
       experienceDesc:
         'Add both aviation positions and non-aviation roles (rendered in separate sections for clear airline ATS scanning).',
@@ -803,14 +853,18 @@ export const TRANSLATIONS: Record<Language, AppStrings> = {
       programDegree: 'Program / Degree',
       atoUniversity: 'ATO / University',
       locationShort: 'Location',
-      period: 'Period',
+      trainingStart: 'Start (Month / Year)',
+      trainingStartMonth: 'Start month',
+      trainingStartYear: 'Start year',
+      trainingEnd: 'End (Month / Year)',
+      trainingEndMonth: 'End month',
+      trainingEndYear: 'End year',
+      trainingCurrent: 'Currently in progress (Present)',
       eduDetailsLabel: 'Results / Details (ATPL average, first-time pass, etc.)',
       eduDetailsPlaceholder: 'ATPL theory average: 95.4% (14/14 first-time pass).',
-      extrasTitle: 'Aviation Certifications & Languages',
+      extrasTitle: 'Aviation Certifications & Courses',
       extrasDesc:
-        'Recurrent courses (CRM, SEPT, Dangerous Goods, Security, UPRT) and spoken languages.',
-      languagesLabel: 'Languages (ICAO / CEFR level)',
-      languagesPlaceholder: 'English (ICAO Level 6) · Spanish (Native) · French (B1)',
+        'Recurrent courses (CRM, SEPT, Dangerous Goods, Security, UPRT) and additional credentials.',
       certsHeading: 'Additional Courses & Certifications',
       addCert: 'Add Certification',
       certItem: 'Certification',

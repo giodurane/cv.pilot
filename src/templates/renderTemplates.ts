@@ -80,35 +80,22 @@ const COPY: Record<Language, SharedCopy> = {
         hours: 'Resumen de Horas de Vuelo',
         experience: 'Experiencia de Vuelo y Operaciones',
         education: 'Formación Aeronáutica y Académica',
-        certs: 'Certificaciones Adicionales e Idiomas',
-        languagesLabel: 'Idiomas',
-      },
-      'faa-major': {
-        summary: 'Resumen Ejecutivo de Vuelo',
-        licenses: 'Certificados, Habilitaciones y Reconocimiento Médico',
-        licenseLabel: 'Certificado',
-        medicalLabel: 'Médico',
-        languageProfLabel: 'Idioma / Radio',
-        endorsementsLabel: 'Habilitaciones y Privilegios',
-        hours: 'Desglose de Horas de Vuelo',
-        experience: 'Experiencia en Aerolíneas y Aviación',
-        education: 'Formación Aeronáutica y Educación',
-        certs: 'Cualificaciones Adicionales e Idiomas',
+        certs: 'Certificaciones Adicionales',
         languagesLabel: 'Idiomas',
       },
       'cadet-frozen-atpl': {
         summary: 'Objetivo y Perfil de Piloto',
-        licenses: 'Licencias EASA/OACI y Certificado Médico',
+        licenses: 'Licencias EASA y Certificado Médico',
         licenseLabel: 'Licencia',
         licenseNo: 'N.º',
         medicalLabel: 'Reconocimiento Médico',
-        languageProfLabel: 'Nivel de Inglés OACI',
+        languageProfLabel: 'Competencia Lingüística OACI',
         endorsementsLabel: 'Habilitaciones y Cursos Clave',
         ratingPrefix: 'Habilitación ',
         hours: 'Horas de Vuelo y Simulador',
         education: 'Formación Aeronáutica (ATO / MCC / UPRT)',
         experience: 'Experiencia Aeronáutica y Profesional',
-        certs: 'Certificaciones, Seguridad e Idiomas',
+        certs: 'Certificaciones y Seguridad',
         languagesLabel: 'Idiomas',
       },
     },
@@ -129,41 +116,28 @@ const COPY: Record<Language, SharedCopy> = {
         licenseLabel: 'License',
         licenseNo: 'No.',
         medicalLabel: 'Medical Certificate',
-        languageProfLabel: 'Language Proficiency',
+        languageProfLabel: 'ICAO Language Proficiency',
         endorsementsLabel: 'Endorsements & Ratings',
         ratingPrefix: 'Type Rating — ',
         hours: 'Flight Time Summary',
         experience: 'Flight & Airline Experience',
         education: 'Aviation Training & Education',
-        certs: 'Additional Certifications & Languages',
-        languagesLabel: 'Languages',
-      },
-      'faa-major': {
-        summary: 'Executive Flight Summary',
-        licenses: 'Certificates, Ratings & Medical',
-        licenseLabel: 'Certificate',
-        medicalLabel: 'Medical',
-        languageProfLabel: 'Language / Radio',
-        endorsementsLabel: 'Endorsements & Privileges',
-        hours: 'Flight Time Breakdown',
-        experience: 'Airline & Aviation Experience',
-        education: 'Education & Flight Training',
-        certs: 'Additional Qualifications & Languages',
+        certs: 'Additional Certifications',
         languagesLabel: 'Languages',
       },
       'cadet-frozen-atpl': {
         summary: 'Pilot Profile & Objective',
-        licenses: 'EASA/ICAO Licenses & Medical Certificate',
+        licenses: 'EASA Licenses & Medical Certificate',
         licenseLabel: 'License',
         licenseNo: 'No.',
         medicalLabel: 'Medical Certificate',
-        languageProfLabel: 'ICAO English Proficiency',
+        languageProfLabel: 'ICAO Language Proficiency',
         endorsementsLabel: 'Key Ratings & Courses',
         ratingPrefix: 'Rating ',
         hours: 'Flight & Simulator Hours',
         education: 'Flight Training (ATO / MCC / UPRT)',
         experience: 'Aviation & Professional Experience',
-        certs: 'Certifications, Safety & Languages',
+        certs: 'Certifications & Safety',
         languagesLabel: 'Languages',
       },
     },
@@ -209,25 +183,6 @@ const TEMPLATE_SPECS: Record<TemplateId, TemplateThemeSpec> = {
     tableHeaderBg: '#f1f5f9',
     tableAlign: 'left',
     metaStyle: 'color: #4b5563; font-weight: 700;',
-  },
-  'faa-major': {
-    contactSeparator: '  |  ',
-    certDetailSeparator: ' — ',
-    educationBeforeExperience: false,
-    includeFleetInExperienceMeta: false,
-    pageMargin: '12mm 14mm',
-    fontFamily: 'Calibri, Arial, Helvetica, sans-serif',
-    fontSize: '9.8pt',
-    lineHeight: '1.38',
-    textColor: '#111111',
-    accentColor: '#111111',
-    topAlign: 'center',
-    h1Size: '18pt',
-    h2ExtraCss: 'padding-bottom: 1.5pt; border-bottom: 1pt solid #111111;',
-    tableBorderColor: '#9ca3af',
-    tableHeaderBg: '#f3f4f6',
-    tableAlign: 'center',
-    metaStyle: 'color: #374151; font-style: italic;',
   },
   'cadet-frozen-atpl': {
     contactSeparator: ' · ',
@@ -296,10 +251,10 @@ const DENSITY_METRICS: Record<DensityMode, DensityMetrics> = {
 
 function buildTemplateStyles(
   spec: TemplateThemeSpec,
-  pageFormat: PageFormat,
+  _pageFormat: PageFormat,
   density: DensityMode = 'standard'
 ): string {
-  const pageCssSize = pageFormat === 'Letter' ? 'letter' : 'A4';
+  const pageCssSize = 'A4';
   const dm = DENSITY_METRICS[density];
   const margin = dm.pageMargin ?? spec.pageMargin;
   const fontSize = dm.fontSize ?? spec.fontSize;
@@ -471,37 +426,85 @@ function renderTypeRatingItem(
     nonEmpty(tr.validUntil) && tr.validUntil !== 'N/A'
       ? templateId === 'cadet-frozen-atpl'
         ? ` — ${copy.validUntilCadet} ${escapeHtml(tr.validUntil)}`
-        : templateId === 'faa-major'
-          ? `, ${copy.validUntil}: ${escapeHtml(tr.validUntil)}`
-          : ` — ${copy.validUntil}: ${escapeHtml(tr.validUntil)}`
+        : ` — ${copy.validUntil}: ${escapeHtml(tr.validUntil)}`
       : '';
 
-  if (templateId === 'faa-major') {
-    return `        <li><strong>${escapeHtml(tr.aircraft)}</strong> — ${escapeHtml(tr.role)} (${escapeHtml(tr.status)}${validText})</li>`;
+  return `        <li><strong>${sectionCopy.ratingPrefix ?? ''}${escapeHtml(tr.aircraft)}</strong> (${escapeHtml(tr.role)}): ${escapeHtml(tr.status)}${validText}</li>`;
+}
+
+function formatMedicalLine(licenses: PilotCVData['licenses'], lang: Language): string {
+  const expiry = nonEmpty(licenses.medicalExpiry);
+  const restrictions = nonEmpty(licenses.medicalRestrictions);
+  const legacy = nonEmpty(licenses.medicalClass);
+
+  if (!expiry && !restrictions) {
+    return legacy;
   }
 
-  return `        <li><strong>${sectionCopy.ratingPrefix ?? ''}${escapeHtml(tr.aircraft)}</strong> (${escapeHtml(tr.role)}): ${escapeHtml(tr.status)}${validText}</li>`;
+  const base = lang === 'es' ? 'EASA Clase 1' : 'EASA Class 1';
+  const expiryPart = expiry
+    ? lang === 'es'
+      ? `Vigente hasta ${expiry}`
+      : `Valid until ${expiry}`
+    : '';
+  const restrictionsPart = restrictions
+    ? lang === 'es'
+      ? `Restricciones: ${restrictions}`
+      : `Restrictions: ${restrictions}`
+    : lang === 'es'
+      ? 'Sin restricciones'
+      : 'No restrictions';
+
+  return [base, expiryPart, restrictionsPart].filter(Boolean).join(' — ');
+}
+
+function formatIcaoLanguagesLine(licenses: PilotCVData['licenses'], lang: Language): string {
+  const entries = (licenses.icaoLanguages ?? []).filter((e) => nonEmpty(e.language)).slice(0, 3);
+  if (entries.length === 0) {
+    return nonEmpty(licenses.icaoEnglish);
+  }
+
+  return entries
+    .map((entry) => {
+      const levelStr = lang === 'es' ? `Nivel ${entry.level}` : `Level ${entry.level}`;
+      const exp = nonEmpty(entry.expiry);
+      const expStr = exp
+        ? lang === 'es'
+          ? ` (${exp})`
+          : ` (Exp: ${exp})`
+        : entry.level === 6
+          ? lang === 'es'
+            ? ' (Permanente)'
+            : ' (Permanent)'
+          : '';
+      return `${entry.language.trim()} — ${levelStr}${expStr}`;
+    })
+    .join(' · ');
 }
 
 function renderLicensesSection(
   licenses: PilotCVData['licenses'],
   templateId: TemplateId,
   copy: SharedCopy,
-  t: TemplateSectionCopy
+  t: TemplateSectionCopy,
+  lang: Language
 ): string {
   const licenseNumSuffix = nonEmpty(licenses.licenseNumber)
     ? ` — ${t.licenseNo ? `${t.licenseNo} ` : ''}${escapeHtml(licenses.licenseNumber)}`
     : '';
 
+  const medicalText = formatMedicalLine(licenses, lang);
+  const icaoText = formatIcaoLanguagesLine(licenses, lang);
+
   const coreItems = [
     nonEmpty(licenses.licenseType)
       ? `        <li><strong>${escapeHtml(t.licenseLabel)} (${escapeHtml(licenses.authority)}):</strong> <span data-field="licenses.licenseType">${escapeHtml(licenses.licenseType)}</span>${licenseNumSuffix}</li>`
       : '',
-    nonEmpty(licenses.medicalClass)
-      ? `        <li><strong>${escapeHtml(t.medicalLabel)}:</strong> <span data-field="licenses.medicalClass">${escapeHtml(licenses.medicalClass)}</span></li>`
+    medicalText
+      ? `        <li><strong>${escapeHtml(t.medicalLabel)}:</strong> ${escapeHtml(medicalText)}</li>`
       : '',
-    nonEmpty(licenses.icaoEnglish)
-      ? `        <li><strong>${escapeHtml(t.languageProfLabel)}:</strong> <span data-field="licenses.icaoEnglish">${escapeHtml(licenses.icaoEnglish)}</span></li>`
+    icaoText
+      ? `        <li><strong>${escapeHtml(t.languageProfLabel)}:</strong> ${escapeHtml(icaoText)}</li>`
       : '',
     nonEmpty(licenses.endorsements)
       ? `        <li><strong>${escapeHtml(t.endorsementsLabel)}:</strong> <span data-field="licenses.endorsements">${escapeHtml(licenses.endorsements)}</span></li>`
@@ -526,6 +529,7 @@ function buildHoursCells(fh: PilotCVData['flightHours']): Array<{ label: string;
     { label: 'PIC', value: fh.pic },
     { label: 'PICUS', value: fh.picus },
     { label: 'SIC / FO', value: fh.sic },
+    { label: 'FI (Instructor)', value: fh.fi },
     { label: 'Multi-Engine (ME)', value: fh.multiEngine },
     { label: 'Multi-Pilot (MPA)', value: fh.multiPilot },
     { label: 'Jet / Turbine', value: fh.jetTurbine },
@@ -652,9 +656,7 @@ ${entries}
 
 function renderCertificationsSection(
   certifications: CertificationItem[],
-  languages: string,
   heading: string,
-  langLabel: string,
   detailSep: string
 ): string {
   const certItems = certifications
@@ -663,12 +665,6 @@ function renderCertificationsSection(
       (c) =>
         `        <li><strong>${escapeHtml(c.name)}</strong>${nonEmpty(c.detail) ? `${detailSep}${escapeHtml(c.detail)}` : ''}</li>`
     );
-
-  if (nonEmpty(languages)) {
-    certItems.push(
-      `        <li><strong>${escapeHtml(langLabel)}:</strong> <span data-field="languages">${escapeHtml(languages)}</span></li>`
-    );
-  }
 
   if (certItems.length === 0) return '';
 
@@ -681,7 +677,7 @@ ${certItems.join('\n')}
 }
 
 export function defaultSectionOrderForTemplate(templateId: TemplateId): CvSectionKey[] {
-  const spec = TEMPLATE_SPECS[templateId];
+  const spec = TEMPLATE_SPECS[templateId] ?? TEMPLATE_SPECS['cadet-frozen-atpl'];
   return spec.educationBeforeExperience
     ? ['summary', 'licenses', 'hours', 'education', 'experience', 'otherExperience', 'certifications']
     : ['summary', 'licenses', 'hours', 'experience', 'otherExperience', 'education', 'certifications'];
@@ -695,22 +691,25 @@ export function renderPilotTemplate(
   layout?: Partial<LayoutOptions>
 ): string {
   const copy = COPY[lang];
-  const spec = TEMPLATE_SPECS[templateId];
-  const t = copy.templates[templateId];
+  const resolvedId: TemplateId = Object.hasOwn(TEMPLATE_SPECS, templateId)
+    ? templateId
+    : 'cadet-frozen-atpl';
+  const spec = TEMPLATE_SPECS[resolvedId];
+  const t = copy.templates[resolvedId];
 
   const density: DensityMode = layout?.density ?? 'standard';
   const hiddenSet = new Set<CvSectionKey>(layout?.hiddenSections ?? []);
   const order =
     layout?.sectionOrder && layout.sectionOrder.length > 0
       ? layout.sectionOrder
-      : defaultSectionOrderForTemplate(templateId);
+      : defaultSectionOrderForTemplate(resolvedId);
 
   const aviationExp = data.experience.filter((e) => e.category !== 'non-aviation');
   const nonAviationExp = data.experience.filter((e) => e.category === 'non-aviation');
 
   const sectionMap: Record<CvSectionKey, string> = {
     summary: renderSummarySection(data.summary, t.summary),
-    licenses: renderLicensesSection(data.licenses, templateId, copy, t),
+    licenses: renderLicensesSection(data.licenses, resolvedId, copy, t, lang),
     hours: renderFlightHoursSection(data.flightHours, t.hours, copy),
     experience: renderExperienceSection(
       aviationExp,
@@ -727,9 +726,7 @@ export function renderPilotTemplate(
     education: renderEducationSection(data.education, t.education),
     certifications: renderCertificationsSection(
       data.certifications,
-      data.languages,
       t.certs,
-      t.languagesLabel,
       spec.certDetailSeparator
     ),
   };
@@ -772,10 +769,7 @@ const SYNCABLE_FIELDS: FieldUpdater[] = [
   { selector: 'personal.rankTitle', read: (d) => d.personal.rankTitle, write: (d, v) => { d.personal.rankTitle = v; } },
   { selector: 'summary', read: (d) => d.summary, write: (d, v) => { d.summary = v; } },
   { selector: 'licenses.licenseType', read: (d) => d.licenses.licenseType, write: (d, v) => { d.licenses.licenseType = v; } },
-  { selector: 'licenses.medicalClass', read: (d) => d.licenses.medicalClass, write: (d, v) => { d.licenses.medicalClass = v; } },
-  { selector: 'licenses.icaoEnglish', read: (d) => d.licenses.icaoEnglish, write: (d, v) => { d.licenses.icaoEnglish = v; } },
   { selector: 'licenses.endorsements', read: (d) => d.licenses.endorsements, write: (d, v) => { d.licenses.endorsements = v; } },
-  { selector: 'languages', read: (d) => d.languages, write: (d, v) => { d.languages = v; } },
 ];
 
 /**

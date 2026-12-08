@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PILOT_PRESETS } from '../data/presets';
 import { renderPilotTemplate } from '../templates/renderTemplates';
-import type { CvProfile, WorkspaceBackupEnvelope, WorkspaceStore } from '../types/pilot';
+import type { WorkspaceStore } from '../types/pilot';
 import {
   WORKSPACE_V3_KEY,
   WORKSPACE_V4_KEY,
   createProfile,
   deleteProfile,
   duplicateProfile,
-  exportWorkspaceBackupJson,
-  importWorkspaceBackupJson,
   loadWorkspaceStore,
   renameProfile,
   saveWorkspaceStore,
@@ -33,8 +31,8 @@ describe('workspaceStore', () => {
       expect(store.activeProfileId).toBe(store.profiles[0].id);
 
       const profile = store.profiles[0];
-      expect(profile.templateId).toBe(preset.recommendedTemplate);
-      expect(profile.pageFormat).toBe(preset.recommendedFormat);
+      expect(profile.templateId).toBe('cadet-frozen-atpl');
+      expect(profile.pageFormat).toBe('A4');
       expect(profile.activePresetId).toBe(preset.id);
       expect(profile.isCustomHtml).toBe(false);
       expect(profile.coverLetterHtml).toBe('');
@@ -64,9 +62,9 @@ describe('workspaceStore', () => {
 
     it('persists and reloads the v4 store via saveWorkspaceStore and loadWorkspaceStore', () => {
       const initial = loadWorkspaceStore('en');
-      const withSecond = createProfile(initial, 'FAA Major Application', {
-        templateId: 'faa-major',
-        pageFormat: 'Letter',
+      const withSecond = createProfile(initial, 'EASA Airline Application', {
+        templateId: 'easa-classic',
+        pageFormat: 'A4',
       });
 
       saveWorkspaceStore(withSecond);
@@ -85,7 +83,7 @@ describe('workspaceStore', () => {
       expect(() => saveWorkspaceStore(store)).not.toThrow();
     });
 
-    it('migrates a valid v3 workspace into v4 and persists it', () => {
+    it('migrates a valid v3 workspace (including legacy faa-major/Letter) into EASA A4 v4', () => {
       const preset = PILOT_PRESETS[1];
       const v3State = {
         lang: 'es',
@@ -113,8 +111,8 @@ describe('workspaceStore', () => {
       expect(migrated.activeProfileId).toBe(profile.id);
       expect(profile.name).toBe(preset.data.es.personal.fullName);
       expect(profile.pilotData).toEqual(preset.data.es);
-      expect(profile.templateId).toBe('faa-major');
-      expect(profile.pageFormat).toBe('Letter');
+      expect(profile.templateId).toBe('cadet-frozen-atpl');
+      expect(profile.pageFormat).toBe('A4');
       expect(profile.htmlCode).toBe(v3State.htmlCode);
       expect(profile.isCustomHtml).toBe(true);
       expect(profile.activePresetId).toBeNull();
@@ -323,181 +321,6 @@ describe('workspaceStore', () => {
       expect(switched.activeProfileId).toBe(firstId);
       expect(switchProfile(switched, firstId)).toBe(switched);
       expect(switchProfile(switched, 'unknown-id')).toBe(switched);
-    });
-  });
-
-  describe('JSON Backup Export & Import', () => {
-    it('exportWorkspaceBackupJson supports workspace and single-profile modes', () => {
-      const store = createProfile(loadWorkspaceStore('en'), 'Profile B');
-      const targetId = store.profiles[1].id;
-
-      const workspaceJson = exportWorkspaceBackupJson(store);
-      const workspaceEnvelope = JSON.parse(workspaceJson) as WorkspaceBackupEnvelope;
-      expect(workspaceEnvelope.app).toBe('cv.pilot');
-      expect(workspaceEnvelope.schemaVersion).toBe(1);
-      expect(workspaceEnvelope.mode).toBe('workspace');
-      expect(workspaceEnvelope.activeProfileId).toBe(store.activeProfileId);
-      expect(workspaceEnvelope.profiles).toHaveLength(2);
-
-      const singleJson = exportWorkspaceBackupJson(store, targetId);
-      const singleEnvelope = JSON.parse(singleJson) as WorkspaceBackupEnvelope;
-      expect(singleEnvelope.mode).toBe('profile');
-      expect(singleEnvelope.activeProfileId).toBe(targetId);
-      expect(singleEnvelope.profiles).toHaveLength(1);
-      expect(singleEnvelope.profiles[0].id).toBe(targetId);
-    });
-
-    it('importWorkspaceBackupJson rejects invalid_json, invalid_schema, and empty_profiles', () => {
-      const store = loadWorkspaceStore('en');
-
-      expect(importWorkspaceBackupJson('{bad json', store)).toEqual({
-        ok: false,
-        error: 'invalid_json',
-      });
-      expect(importWorkspaceBackupJson('', store)).toEqual({
-        ok: false,
-        error: 'invalid_json',
-      });
-
-      expect(importWorkspaceBackupJson('null', store)).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-      expect(importWorkspaceBackupJson('[]', store)).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-      expect(
-        importWorkspaceBackupJson(
-          JSON.stringify({ app: 'other-app', schemaVersion: 1, profiles: [] }),
-          store
-        )
-      ).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-      expect(
-        importWorkspaceBackupJson(
-          JSON.stringify({ app: 'cv.pilot', schemaVersion: 99, profiles: [] }),
-          store
-        )
-      ).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-
-      expect(
-        importWorkspaceBackupJson(
-          JSON.stringify({ app: 'cv.pilot', schemaVersion: 1, profiles: [] }),
-          store
-        )
-      ).toEqual({
-        ok: false,
-        error: 'empty_profiles',
-      });
-
-      expect(
-        importWorkspaceBackupJson(
-          JSON.stringify({
-            app: 'cv.pilot',
-            schemaVersion: 1,
-            profiles: [{ id: 'p1', name: 'Broken Profile' }],
-          }),
-          store
-        )
-      ).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-
-      const baseProfile = store.profiles[0];
-      const missingLocationProfile = {
-        ...baseProfile,
-        pilotData: {
-          ...baseProfile.pilotData,
-          personal: { fullName: 'Captain No Location' },
-        },
-      };
-      expect(
-        importWorkspaceBackupJson(
-          JSON.stringify({
-            app: 'cv.pilot',
-            schemaVersion: 1,
-            profiles: [missingLocationProfile],
-          }),
-          store
-        )
-      ).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-
-      const nonStringLocationProfile = {
-        ...baseProfile,
-        pilotData: {
-          ...baseProfile.pilotData,
-          personal: { ...baseProfile.pilotData.personal, location: 12345 },
-        },
-      };
-      expect(
-        importWorkspaceBackupJson(
-          JSON.stringify({
-            app: 'cv.pilot',
-            schemaVersion: 1,
-            profiles: [nonStringLocationProfile],
-          }),
-          store
-        )
-      ).toEqual({
-        ok: false,
-        error: 'invalid_schema',
-      });
-    });
-
-    it('importWorkspaceBackupJson merges profiles with ID deduplication without mutating currentStore', () => {
-      const store = loadWorkspaceStore('en');
-      const existingProfile = store.profiles[0];
-      const backupJson = exportWorkspaceBackupJson(store);
-
-      const result = importWorkspaceBackupJson(backupJson, store, 'merge');
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-
-      expect(result.importedCount).toBe(1);
-      expect(store.profiles).toHaveLength(1);
-      expect(result.store.profiles).toHaveLength(2);
-      expect(result.store.activeProfileId).toBe(existingProfile.id);
-
-      const ids = result.store.profiles.map((p: CvProfile) => p.id);
-      expect(new Set(ids).size).toBe(2);
-    });
-
-    it('importWorkspaceBackupJson replaces profiles and deduplicates duplicate IDs inside payload', () => {
-      const store = loadWorkspaceStore('en');
-      const secondStore = createProfile(store, 'Imported One');
-      const importedProfile = secondStore.profiles[1];
-
-      const envelope: WorkspaceBackupEnvelope = {
-        app: 'cv.pilot',
-        schemaVersion: 1,
-        exportedAt: new Date().toISOString(),
-        mode: 'workspace',
-        activeProfileId: importedProfile.id,
-        profiles: [
-          importedProfile,
-          { ...importedProfile, name: 'Imported Duplicate ID' },
-        ],
-      };
-
-      const result = importWorkspaceBackupJson(JSON.stringify(envelope), store, 'replace');
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-
-      expect(result.importedCount).toBe(2);
-      expect(result.store.profiles).toHaveLength(2);
-      expect(result.store.profiles[0].id).toBe(importedProfile.id);
-      expect(result.store.profiles[1].id).not.toBe(importedProfile.id);
-      expect(result.store.activeProfileId).toBe(importedProfile.id);
     });
   });
 });

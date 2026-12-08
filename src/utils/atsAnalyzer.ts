@@ -28,37 +28,37 @@ const SAFE_ATS_FONTS = new Set([
 const AVIATION_KEYWORDS: Array<{ label: Record<Language, string>; pattern: RegExp }> = [
   {
     label: {
-      es: 'Licencia (ATPL / CPL / ATP / MPL)',
-      en: 'License (ATPL / CPL / ATP / MPL)',
+      es: 'Licencia EASA (ATPL / CPL / MPL)',
+      en: 'EASA License (ATPL / CPL / MPL)',
     },
-    pattern: /\b(atpl|cpl|mpl|atp|ppl|frozen\s*atpl)\b/i,
+    pattern: /\b(atpl|cpl|mpl|ppl|frozen\s*atpl)\b/i,
   },
   {
     label: {
-      es: 'Autoridad (EASA / FAA / OACI / CAA)',
-      en: 'Authority (EASA / FAA / ICAO / CAA)',
+      es: 'Autoridad Aeronáutica EASA / OACI',
+      en: 'EASA / National Aviation Authority',
     },
-    pattern: /\b(easa|faa|icao|oaci|aesa|caa|dgac)\b/i,
+    pattern: /\b(easa|icao|oaci|aesa|dgac|lba|iaa|enac|foca|caa|austro\s*control|transportstyrelsen|luftfartstilsynet)\b/i,
   },
   {
     label: {
-      es: 'Horas de vuelo (TT / PIC / SIC / Horas)',
-      en: 'Flight Hours (TT / PIC / SIC / Total)',
+      es: 'Horas de vuelo (TT / PIC / SIC / FI)',
+      en: 'Flight Hours (TT / PIC / SIC / FI)',
     },
     pattern:
-      /\b(total\s*time|tt\b|horas\s*totales|horas\s*de\s*vuelo|flight\s*hours|flight\s*time|\bpic\b|\bsic\b|\bpicus\b)/i,
+      /\b(total\s*time|tt\b|horas\s*totales|horas\s*de\s*vuelo|flight\s*hours|flight\s*time|\bpic\b|\bsic\b|\bpicus\b|\bfi\b)/i,
   },
   {
     label: {
-      es: 'Certificado Médico (Clase 1 / First Class)',
-      en: 'Medical Certificate (Class 1 / First Class)',
+      es: 'Certificado Médico Clase 1',
+      en: 'Class 1 Medical Certificate',
     },
-    pattern: /\b(clase\s*1|class\s*1|first\s*class|medical|m[eé]dico)\b/i,
+    pattern: /\b(clase\s*1|class\s*1|medical|m[eé]dico)\b/i,
   },
   {
     label: {
-      es: 'Nivel de Inglés OACI / ICAO',
-      en: 'ICAO English Level (4–6)',
+      es: 'Competencia Lingüística OACI / ICAO',
+      en: 'ICAO Language Level (4–6)',
     },
     pattern:
       /\b(icao\s*(english\s*)?level|oaci\s*nivel|nivel\s*[456]|level\s*[456]|english\s*proficient|competencia\s*ling[uü][ií]stica)\b/i,
@@ -636,8 +636,8 @@ function checkAviationKeywords(missingKeywords: string[], lang: Language): AtsCh
       ),
       suggestion: pick(
         lang,
-        'Ensure you include license (ATPL/CPL/ATP), authority (EASA/FAA), flight hours (TT/PIC/SIC), Class 1 Medical, and ICAO English level.',
-        'Asegúrate de incluir licencia (ATPL/CPL/ATP), autoridad (EASA/FAA), horas de vuelo (TT/PIC/SIC), certificado médico Clase 1 y nivel de inglés OACI.'
+        'Ensure you include EASA license (ATPL/CPL/fATPL), authority, flight hours (TT/PIC/SIC/FI), Class 1 Medical, and ICAO language level.',
+        'Asegúrate de incluir licencia EASA (ATPL/CPL/fATPL), autoridad aeronáutica, horas de vuelo (TT/PIC/SIC/FI), certificado médico Clase 1 y nivel lingüístico OACI.'
       ),
     };
   }

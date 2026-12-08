@@ -26,18 +26,6 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
       <h2 className="form-section-title">{f.extrasTitle}</h2>
       <p className="form-section-desc">{f.extrasDesc}</p>
 
-      <div className="field" style={{ marginBottom: '14px' }}>
-        <label htmlFor="f-languages">{f.languagesLabel}</label>
-        <input
-          id="f-languages"
-          name="languages"
-          className="input"
-          value={data.languages}
-          onChange={(e) => onChange({ ...data, languages: e.target.value })}
-          placeholder={f.languagesPlaceholder}
-        />
-      </div>
-
       <div className="sub-block-header">
         <h3>{f.certsHeading}</h3>
         <button
@@ -45,7 +33,7 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
           className="btn btn-secondary btn-sm"
           onClick={() => updateCerts([...data.certifications, { id: makeId('cert'), name: '', detail: '' }])}
         >
-          <Plus size={13} />
+          <Plus size={13} aria-hidden="true" />
           <span>{f.addCert}</span>
         </button>
       </div>
@@ -64,7 +52,7 @@ export const CertificationsSection: React.FC<CertificationsSectionProps> = ({
                 title={f.deleteCert}
                 onClick={() => updateCerts(removeById(data.certifications, cert.id))}
               >
-                <Trash2 size={14} />
+                <Trash2 size={14} aria-hidden="true" />
               </button>
             </div>
             <div className="field-grid">

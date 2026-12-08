@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
-  Download,
-  FileUp,
   Pencil,
   Plus,
   Trash2,
@@ -11,11 +9,7 @@ import {
 } from 'lucide-react';
 import { PILOT_PRESETS, TEMPLATES } from '../data/presets';
 import { TRANSLATIONS } from '../i18n/translations';
-import type {
-  CvProfile,
-  Language,
-  WorkspaceBackupImportResult,
-} from '../types/pilot';
+import type { CvProfile, Language } from '../types/pilot';
 
 interface ProfileManagerModalProps {
   lang: Language;
@@ -26,9 +20,6 @@ interface ProfileManagerModalProps {
   onDuplicateProfile: (profileId: string) => void;
   onRenameProfile: (profileId: string, newName: string) => void;
   onDeleteProfile: (profileId: string) => void;
-  onExportWorkspaceJson: () => void;
-  onExportActiveProfileJson: () => void;
-  onImportJson: (jsonText: string, mode: 'merge' | 'replace') => WorkspaceBackupImportResult;
   onClose: () => void;
 }
 
@@ -64,23 +55,16 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
   onDuplicateProfile,
   onRenameProfile,
   onDeleteProfile,
-  onExportWorkspaceJson,
-  onExportActiveProfileJson,
-  onImportJson,
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const jsonInputRef = useRef<HTMLInputElement | null>(null);
 
   const [newProfileName, setNewProfileName] = useState('');
   const [seedOption, setSeedOption] = useState('current');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
-  const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
-  const [importError, setImportError] = useState<string | null>(null);
 
   const pStr = TRANSLATIONS[lang].profiles;
-  const toasts = TRANSLATIONS[lang].toasts;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -137,28 +121,6 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
       onRenameProfile(profileId, trimmed);
     }
     setEditingId(null);
-  };
-
-  const handleJsonFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const result = onImportJson(reader.result, importMode);
-      if (result.ok) {
-        setImportError(null);
-      } else if (result.error === 'invalid_json') {
-        setImportError(toasts.jsonImportInvalidJson);
-      } else if (result.error === 'empty_profiles') {
-        setImportError(toasts.jsonImportEmptyProfiles);
-      } else {
-        setImportError(toasts.jsonImportInvalidSchema);
-      }
-    };
-    reader.readAsText(file, 'utf-8');
-    e.target.value = '';
   };
 
   return (
@@ -256,10 +218,7 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
                         id={`switch-profile-${profile.id}`}
                         type="button"
                         className="btn btn-secondary btn-sm"
-                        onClick={() => {
-                          setImportError(null);
-                          onSwitchProfile(profile.id);
-                        }}
+                        onClick={() => onSwitchProfile(profile.id)}
                       >
                         {pStr.switchBtn}
                       </button>
@@ -344,92 +303,6 @@ export const ProfileManagerModal: React.FC<ProfileManagerModalProps> = ({
             </button>
           </div>
         </form>
-
-        {/* JSON Backup Export & Import */}
-        <section className="profile-backup-box" aria-labelledby="backup-box-title">
-          <h2 id="backup-box-title" className="profile-backup-title">
-            {pStr.backupTitle}
-          </h2>
-          <p className="profile-backup-desc">{pStr.backupDesc}</p>
-
-          <div className="profile-backup-actions">
-            <div className="profile-backup-buttons">
-              <button
-                id="export-workspace-json-btn"
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={onExportWorkspaceJson}
-              >
-                <Download size={13} />
-                <span>{pStr.exportWorkspaceBtn}</span>
-              </button>
-
-              <button
-                id="export-profile-json-btn"
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={onExportActiveProfileJson}
-              >
-                <Download size={13} />
-                <span>{pStr.exportProfileBtn}</span>
-              </button>
-            </div>
-
-            <div className="profile-import-controls">
-              <div className="segmented" role="group" aria-label={pStr.importModeLabel}>
-                <button
-                  id="import-mode-merge-btn"
-                  type="button"
-                  aria-pressed={importMode === 'merge'}
-                  className={`segmented-btn ${importMode === 'merge' ? 'active' : ''}`}
-                  onClick={() => {
-                    setImportMode('merge');
-                    setImportError(null);
-                  }}
-                >
-                  {pStr.importMerge}
-                </button>
-                <button
-                  id="import-mode-replace-btn"
-                  type="button"
-                  aria-pressed={importMode === 'replace'}
-                  className={`segmented-btn ${importMode === 'replace' ? 'active' : ''}`}
-                  onClick={() => {
-                    setImportMode('replace');
-                    setImportError(null);
-                  }}
-                >
-                  {pStr.importReplace}
-                </button>
-              </div>
-
-              <input
-                ref={jsonInputRef}
-                id="import-json-file-input"
-                type="file"
-                accept=".json,application/json"
-                style={{ display: 'none' }}
-                onChange={handleJsonFileChange}
-              />
-
-              <button
-                id="import-json-btn"
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => jsonInputRef.current?.click()}
-              >
-                <FileUp size={13} />
-                <span>{pStr.importWorkspaceBtn}</span>
-              </button>
-            </div>
-          </div>
-
-          {importError && (
-            <div className="inline-error-banner" role="alert">
-              {importError}
-            </div>
-          )}
-        </section>
       </div>
     </dialog>
   );

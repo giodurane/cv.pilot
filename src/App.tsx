@@ -25,11 +25,9 @@ import type {
   Language,
   LayoutOptions,
   LeftTab,
-  PageFormat,
   PilotCVData,
   RightTab,
   TemplateId,
-  WorkspaceBackupImportResult,
   WorkspaceStore,
 } from './types/pilot';
 import { analyzeHtmlForAts } from './utils/atsAnalyzer';
@@ -39,8 +37,6 @@ import {
   createProfile,
   deleteProfile,
   duplicateProfile,
-  exportWorkspaceBackupJson,
-  importWorkspaceBackupJson,
   loadWorkspaceStore,
   renameProfile,
   saveWorkspaceStore,
@@ -56,27 +52,6 @@ import { ProfileManagerModal } from './components/ProfileManagerModal';
 import { TopBar } from './components/TopBar';
 
 const SKIP_PRINT_GUIDE_KEY = 'cv-pilot:skip-print-guide';
-
-function slugifyFilename(value: string): string {
-  const cleaned = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return cleaned || 'profile';
-}
-
-function downloadJsonFile(jsonText: string, filename: string): void {
-  const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
-}
 
 function ensureCoverLetterSeeded(profile: CvProfile, lang: Language): CvProfile {
   const isBlankLetter =
@@ -533,47 +508,6 @@ export function App() {
     [lang, showToast, t.toasts, updateActiveProfile]
   );
 
-  const handlePageFormatChange = useCallback(
-    (nextFormat: PageFormat) => {
-      const cssSize = nextFormat === 'Letter' ? 'letter' : 'A4';
-      updateActiveProfile((profile) => {
-        const nextHtmlCode = profile.isCustomHtml
-          ? profile.htmlCode.replace(/(@page\s*\{[^}]*size\s*:\s*)(A4|letter)/i, `$1${cssSize}`)
-          : renderPilotTemplate(
-              profile.templateId,
-              profile.pilotData,
-              nextFormat,
-              lang,
-              profile.layoutOptions
-            );
-
-        let nextCoverLetterHtml = profile.coverLetterHtml;
-        if (profile.coverLetterHtml.trim().length > 0) {
-          nextCoverLetterHtml = profile.isCustomCoverLetterHtml
-            ? profile.coverLetterHtml.replace(
-                /(@page\s*\{[^}]*size\s*:\s*)(A4|letter)/i,
-                `$1${cssSize}`
-              )
-            : renderCoverLetterTemplate(
-                profile.pilotData,
-                profile.coverLetter,
-                profile.templateId,
-                nextFormat,
-                lang
-              );
-        }
-
-        return {
-          ...profile,
-          pageFormat: nextFormat,
-          htmlCode: nextHtmlCode,
-          coverLetterHtml: nextCoverLetterHtml,
-        };
-      });
-    },
-    [lang, updateActiveProfile]
-  );
-
   const handleLoadPreset = useCallback(
     (presetId: string) => {
       const preset = PILOT_PRESETS.find((p) => p.id === presetId);
@@ -719,41 +653,6 @@ export function App() {
     [showToast, store.profiles, t.toasts]
   );
 
-  // JSON Backup Export & Import
-  const handleExportWorkspaceJson = useCallback(() => {
-    const json = exportWorkspaceBackupJson(store);
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    downloadJsonFile(json, `cv-pilot-backup-${dateStamp}.json`);
-    showToast(t.toasts.jsonExported);
-  }, [showToast, store, t.toasts.jsonExported]);
-
-  const handleExportActiveProfileJson = useCallback(() => {
-    const json = exportWorkspaceBackupJson(store, activeProfile.id);
-    const dateStamp = new Date().toISOString().slice(0, 10);
-    downloadJsonFile(json, `${slugifyFilename(activeProfile.name)}-backup-${dateStamp}.json`);
-    showToast(t.toasts.jsonExported);
-  }, [activeProfile.id, activeProfile.name, showToast, store, t.toasts.jsonExported]);
-
-  const handleImportBackupJson = useCallback(
-    (jsonText: string, mode: 'merge' | 'replace' = 'merge'): WorkspaceBackupImportResult => {
-      const result = importWorkspaceBackupJson(jsonText, store, mode);
-      if (!result.ok) {
-        if (result.error === 'invalid_json') {
-          showToast(t.toasts.jsonImportInvalidJson);
-        } else if (result.error === 'empty_profiles') {
-          showToast(t.toasts.jsonImportEmptyProfiles);
-        } else {
-          showToast(t.toasts.jsonImportInvalidSchema);
-        }
-        return result;
-      }
-      setStore(result.store);
-      showToast(t.toasts.jsonImported(result.importedCount, mode));
-      return result;
-    },
-    [showToast, store, t.toasts]
-  );
-
   const triggerPdfPrint = useCallback(() => {
     const fullName = activeProfile.pilotData.personal.fullName.trim();
     if (documentMode === 'cover-letter') {
@@ -816,34 +715,6 @@ export function App() {
     t.toasts.htmlDownloaded,
   ]);
 
-  const handleImportHtml = useCallback(
-    (importedHtml: string, filename: string) => {
-      if (documentMode === 'cover-letter') {
-        updateActiveProfile((profile) => ({
-          ...profile,
-          coverLetterHtml: importedHtml,
-          isCustomCoverLetterHtml: true,
-        }));
-      } else {
-        updateActiveProfile((profile) => {
-          const synced = syncKnownFieldsFromHtml(importedHtml, profile.pilotData);
-          return {
-            ...profile,
-            htmlCode: importedHtml,
-            isCustomHtml: true,
-            pilotData: synced ?? profile.pilotData,
-            activePresetId: null,
-          };
-        });
-      }
-      setLeftTab('html');
-      setRightTab('preview');
-      setMobileView('html');
-      showToast(t.toasts.htmlImported(filename));
-    },
-    [documentMode, showToast, t.toasts, updateActiveProfile]
-  );
-
   const atsBadgeClass =
     atsReport.errorCount > 0 ? 'error' : atsReport.warningCount > 0 ? 'warn' : 'pass';
   const isMobileLeftActive = mobileView === 'form' || mobileView === 'html';
@@ -860,8 +731,6 @@ export function App() {
         onDocumentModeChange={handleDocumentModeChange}
         templateId={activeProfile.templateId}
         onTemplateChange={handleTemplateChange}
-        pageFormat={activeProfile.pageFormat}
-        onPageFormatChange={handlePageFormatChange}
         onLoadPreset={handleLoadPreset}
         atsReport={atsReport}
         onOpenAtsInspector={() => {
@@ -870,7 +739,6 @@ export function App() {
         }}
         onExportPdf={handleExportPdfClick}
         onDownloadHtml={handleDownloadHtml}
-        onImportHtml={handleImportHtml}
       />
 
       {/* Mobile & portrait tablet unified navigation bar */}
@@ -1128,9 +996,6 @@ export function App() {
           onDuplicateProfile={handleDuplicateProfile}
           onRenameProfile={handleRenameProfile}
           onDeleteProfile={handleDeleteProfile}
-          onExportWorkspaceJson={handleExportWorkspaceJson}
-          onExportActiveProfileJson={handleExportActiveProfileJson}
-          onImportJson={handleImportBackupJson}
           onClose={() => setShowProfileModal(false)}
         />
       )}

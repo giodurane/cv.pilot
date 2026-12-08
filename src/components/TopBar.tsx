@@ -1,9 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
   Download,
-  FileUp,
   FolderKanban,
   Globe,
   Plane,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react';
 import { PILOT_PRESETS, TEMPLATES } from '../data/presets';
 import { TRANSLATIONS } from '../i18n/translations';
-import type { AtsReport, DocumentMode, Language, PageFormat, TemplateId } from '../types/pilot';
+import type { AtsReport, DocumentMode, Language, TemplateId } from '../types/pilot';
 
 interface TopBarProps {
   lang: Language;
@@ -25,14 +24,11 @@ interface TopBarProps {
   onDocumentModeChange: (mode: DocumentMode) => void;
   templateId: TemplateId;
   onTemplateChange: (id: TemplateId) => void;
-  pageFormat: PageFormat;
-  onPageFormatChange: (format: PageFormat) => void;
   onLoadPreset: (presetId: string) => void;
   atsReport: AtsReport;
   onOpenAtsInspector: () => void;
   onExportPdf: () => void;
   onDownloadHtml: () => void;
-  onImportHtml: (html: string, filename: string) => void;
 }
 
 const TemplateSelect: React.FC<{
@@ -85,38 +81,6 @@ const PresetSelect: React.FC<{
       </option>
     ))}
   </select>
-);
-
-const PageFormatToggle: React.FC<{
-  idPrefix: string;
-  ariaLabel: string;
-  a4Title: string;
-  letterTitle: string;
-  pageFormat: PageFormat;
-  onChange: (format: PageFormat) => void;
-}> = ({ idPrefix, ariaLabel, a4Title, letterTitle, pageFormat, onChange }) => (
-  <div className="segmented" role="group" aria-label={ariaLabel}>
-    <button
-      id={`${idPrefix}-a4-btn`}
-      type="button"
-      aria-pressed={pageFormat === 'A4'}
-      className={`segmented-btn ${pageFormat === 'A4' ? 'active' : ''}`}
-      onClick={() => onChange('A4')}
-      title={a4Title}
-    >
-      A4
-    </button>
-    <button
-      id={`${idPrefix}-letter-btn`}
-      type="button"
-      aria-pressed={pageFormat === 'Letter'}
-      className={`segmented-btn ${pageFormat === 'Letter' ? 'active' : ''}`}
-      onClick={() => onChange('Letter')}
-      title={letterTitle}
-    >
-      Letter
-    </button>
-  </div>
 );
 
 const LanguageToggle: React.FC<{
@@ -191,32 +155,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   onDocumentModeChange,
   templateId,
   onTemplateChange,
-  pageFormat,
-  onPageFormatChange,
   onLoadPreset,
   atsReport,
   onOpenAtsInspector,
   onExportPdf,
   onDownloadHtml,
-  onImportHtml,
 }) => {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const t = TRANSLATIONS[lang];
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onImportHtml(reader.result, file.name);
-        setMobileMenuOpen(false);
-      }
-    };
-    reader.readAsText(file, 'utf-8');
-    e.target.value = '';
-  };
 
   return (
     <header className="topbar">
@@ -292,17 +238,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             onChange={onLangChange}
           />
 
-          <div className="desktop-controls">
-            <PageFormatToggle
-              idPrefix="format"
-              ariaLabel={t.topbar.pageFormatAria}
-              a4Title={t.topbar.formatA4Title}
-              letterTitle={t.topbar.formatLetterTitle}
-              pageFormat={pageFormat}
-              onChange={onPageFormatChange}
-            />
-          </div>
-
           <button
             id="ats-score-pill"
             type="button"
@@ -314,26 +249,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <span className="mono">ATS {atsReport.score}</span>
           </button>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".html,.htm"
-            style={{ display: 'none' }}
-            onChange={handleFileChange}
-          />
-
           <div className="desktop-controls">
-            <button
-              id="import-html-btn"
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => fileInputRef.current?.click()}
-              title={t.topbar.importTitle}
-            >
-              <FileUp size={14} />
-              <span>{t.topbar.import}</span>
-            </button>
-
             <button
               id="download-html-btn"
               type="button"
@@ -418,14 +334,6 @@ export const TopBar: React.FC<TopBarProps> = ({
                   setMobileMenuOpen(false);
                 }}
               />
-              <PageFormatToggle
-                idPrefix="mobile-format"
-                ariaLabel={t.topbar.pageFormatAria}
-                a4Title={t.topbar.formatA4Title}
-                letterTitle={t.topbar.formatLetterTitle}
-                pageFormat={pageFormat}
-                onChange={onPageFormatChange}
-              />
               <LanguageToggle
                 idPrefix="mobile-lang"
                 ariaLabel={t.topbar.mobileLanguageLabel}
@@ -447,15 +355,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               >
                 <FolderKanban size={13} />
                 <span>{t.topbar.profilesBtn}</span>
-              </button>
-              <button
-                id="mobile-import-html-btn"
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <FileUp size={13} />
-                <span>{t.topbar.import}</span>
               </button>
               <button
                 id="mobile-download-html-btn"

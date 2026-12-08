@@ -30,6 +30,7 @@ export const FlightHoursSection: React.FC<FlightHoursSectionProps> = ({
     { id: 'fh-pic', key: 'pic', label: 'PIC', placeholder: '1,120' },
     { id: 'fh-picus', key: 'picus', label: 'PICUS', placeholder: '380' },
     { id: 'fh-sic', key: 'sic', label: 'SIC / FO', placeholder: '2,750' },
+    { id: 'fh-fi', key: 'fi', label: 'FI (Instructor)', placeholder: '1,300' },
     { id: 'fh-me', key: 'multiEngine', label: 'Multi-Engine (ME)', placeholder: '4,020' },
     { id: 'fh-mpa', key: 'multiPilot', label: 'Multi-Pilot (MPA)', placeholder: '3,890' },
     { id: 'fh-jet', key: 'jetTurbine', label: 'Jet / Turbine', placeholder: '3,890' },

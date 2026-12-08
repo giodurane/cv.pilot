@@ -1,8 +1,8 @@
 export type Language = 'es' | 'en';
 
-export type TemplateId = 'easa-classic' | 'faa-major' | 'cadet-frozen-atpl';
+export type TemplateId = 'cadet-frozen-atpl' | 'easa-classic';
 
-export type PageFormat = 'A4' | 'Letter';
+export type PageFormat = 'A4';
 
 export type DensityMode = 'compact' | 'standard' | 'spacious';
 
@@ -32,6 +32,13 @@ export interface TypeRating {
   validUntil: string;
 }
 
+export interface IcaoLanguageEntry {
+  id: string;
+  language: string;
+  level: 4 | 5 | 6;
+  expiry?: string;
+}
+
 export interface AircraftHours {
   id: string;
   aircraft: string;
@@ -59,6 +66,11 @@ export interface AviationEducation {
   program: string;
   location: string;
   period: string;
+  startMonth?: string;
+  startYear?: string;
+  endMonth?: string;
+  endYear?: string;
+  isCurrent?: boolean;
   details: string;
 }
 
@@ -84,8 +96,11 @@ export interface PilotCVData {
     authority: string;
     licenseType: string;
     licenseNumber: string;
-    medicalClass: string;
-    icaoEnglish: string;
+    medicalExpiry: string;
+    medicalRestrictions: string;
+    medicalClass?: string;
+    icaoLanguages: IcaoLanguageEntry[];
+    icaoEnglish?: string;
     endorsements: string;
     typeRatings: TypeRating[];
   };
@@ -94,6 +109,7 @@ export interface PilotCVData {
     pic: string;
     picus: string;
     sic: string;
+    fi: string;
     multiEngine: string;
     multiPilot: string;
     jetTurbine: string;
@@ -106,7 +122,7 @@ export interface PilotCVData {
   experience: FlightExperience[];
   education: AviationEducation[];
   certifications: CertificationItem[];
-  languages: string;
+  languages?: string;
 }
 
 export type AtsCheckStatus = 'pass' | 'warning' | 'error';
@@ -195,19 +211,4 @@ export interface WorkspaceStore {
   activeProfileId: string;
   profiles: CvProfile[];
 }
-
-export interface WorkspaceBackupEnvelope {
-  app: 'cv.pilot';
-  schemaVersion: 1;
-  exportedAt: string;
-  mode: 'workspace' | 'profile';
-  activeProfileId: string;
-  profiles: CvProfile[];
-}
-
-export type WorkspaceBackupImportError = 'invalid_json' | 'invalid_schema' | 'empty_profiles';
-
-export type WorkspaceBackupImportResult =
-  | { ok: true; store: WorkspaceStore; importedCount: number }
-  | { ok: false; error: WorkspaceBackupImportError };
 

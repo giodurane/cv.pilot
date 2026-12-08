@@ -1,7 +1,12 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
+import {
+  COMMON_ICAO_LANGUAGES,
+  EASA_MEDICAL_RESTRICTION_CHIPS,
+  EASA_MEMBER_AUTHORITIES,
+} from '../../data/easaAuthorities';
 import { TRANSLATIONS } from '../../i18n/translations';
-import type { Language, PilotCVData, TypeRating } from '../../types/pilot';
+import type { IcaoLanguageEntry, Language, PilotCVData, TypeRating } from '../../types/pilot';
 import { makeId, removeById, updateById } from './formHelpers';
 
 interface LicensesSectionProps {
@@ -10,13 +15,23 @@ interface LicensesSectionProps {
   onChange: (next: PilotCVData) => void;
 }
 
+function parseRestrictionTokens(raw: string): string[] {
+  return raw
+    .split(/[,;\s]+/)
+    .map((s) => s.trim().toUpperCase())
+    .filter(Boolean);
+}
+
 export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, onChange }) => {
   const f = TRANSLATIONS[lang].form;
   const { licenses } = data;
+  const icaoLanguages = licenses.icaoLanguages ?? [];
+  const restrictionsValue = licenses.medicalRestrictions ?? '';
+  const activeTokens = new Set(parseRestrictionTokens(restrictionsValue));
 
-  const updateLicenses = (
-    field: Exclude<keyof PilotCVData['licenses'], 'typeRatings'>,
-    value: string
+  const updateLicenses = <K extends keyof PilotCVData['licenses']>(
+    field: K,
+    value: PilotCVData['licenses'][K]
   ) => {
     onChange({ ...data, licenses: { ...licenses, [field]: value } });
   };
@@ -25,22 +40,50 @@ export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, on
     onChange({ ...data, licenses: { ...licenses, typeRatings: nextRatings } });
   };
 
+  const toggleRestrictionChip = (code: string) => {
+    const tokens = parseRestrictionTokens(restrictionsValue);
+    const exists = tokens.includes(code);
+    const nextTokens = exists ? tokens.filter((t) => t !== code) : [...tokens, code];
+    updateLicenses('medicalRestrictions', nextTokens.join(', '));
+  };
+
+  const updateIcaoList = (nextList: IcaoLanguageEntry[]) => {
+    updateLicenses('icaoLanguages', nextList.slice(0, 3));
+  };
+
+  const addIcaoLanguage = () => {
+    if (icaoLanguages.length >= 3) return;
+    updateIcaoList([
+      ...icaoLanguages,
+      { id: makeId('icao'), language: '', level: 4, expiry: '' },
+    ]);
+  };
+
   return (
     <div>
       <h2 className="form-section-title">{f.licensesTitle}</h2>
       <p className="form-section-desc">{f.licensesDesc}</p>
 
       <div className="field-grid">
-        <div className="field">
+        <div className="field field-full">
           <label htmlFor="f-authority">{f.authority}</label>
-          <input
+          <select
             id="f-authority"
             name="authority"
             className="input"
             value={licenses.authority}
             onChange={(e) => updateLicenses('authority', e.target.value)}
-            placeholder="EASA / FAA / UK CAA"
-          />
+          >
+            {!EASA_MEMBER_AUTHORITIES.some((a) => a.label === licenses.authority) &&
+              licenses.authority && (
+                <option value={licenses.authority}>{licenses.authority}</option>
+              )}
+            {EASA_MEMBER_AUTHORITIES.map((auth) => (
+              <option key={auth.id} value={auth.label}>
+                {auth.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="field">
@@ -51,7 +94,7 @@ export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, on
             className="input"
             value={licenses.licenseType}
             onChange={(e) => updateLicenses('licenseType', e.target.value)}
-            placeholder="ATPL(A) / CPL(A) Frozen ATPL"
+            placeholder="CPL(A) / Frozen ATPL(A)"
           />
         </div>
 
@@ -66,31 +109,55 @@ export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, on
             className="input mono"
             value={licenses.licenseNumber}
             onChange={(e) => updateLicenses('licenseNumber', e.target.value)}
-            placeholder="ESP.FCL.ATPL.048291"
+            placeholder="ESP.FCL.CPL.091422"
           />
         </div>
 
         <div className="field">
-          <label htmlFor="f-icaoEnglish">{f.icaoEnglish}</label>
+          <label htmlFor="f-medicalExpiry">{f.medicalExpiry}</label>
           <input
-            id="f-icaoEnglish"
-            name="icaoEnglish"
+            id="f-medicalExpiry"
+            name="medicalExpiry"
+            className="input mono"
+            value={licenses.medicalExpiry ?? ''}
+            onChange={(e) => updateLicenses('medicalExpiry', e.target.value)}
+            placeholder="MM/YYYY (09/2027)"
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="f-medicalRestrictions">{f.medicalRestrictions}</label>
+          <input
+            id="f-medicalRestrictions"
+            name="medicalRestrictions"
             className="input"
-            value={licenses.icaoEnglish}
-            onChange={(e) => updateLicenses('icaoEnglish', e.target.value)}
-            placeholder="ICAO Level 6"
+            value={restrictionsValue}
+            onChange={(e) => updateLicenses('medicalRestrictions', e.target.value)}
+            placeholder={f.medicalRestrictionsPlaceholder}
           />
         </div>
 
         <div className="field field-full">
-          <label htmlFor="f-medicalClass">{f.medicalClass}</label>
-          <input
-            id="f-medicalClass"
-            name="medicalClass"
-            className="input"
-            value={licenses.medicalClass}
-            onChange={(e) => updateLicenses('medicalClass', e.target.value)}
-          />
+          <span className="field-group-label" id="medical-chips-label">
+            {f.medicalRestrictionChipsLabel}
+          </span>
+          <div className="chip-picker" role="group" aria-labelledby="medical-chips-label">
+            {EASA_MEDICAL_RESTRICTION_CHIPS.map((chip) => {
+              const isSelected = activeTokens.has(chip.code);
+              return (
+                <button
+                  key={chip.code}
+                  type="button"
+                  aria-pressed={isSelected}
+                  title={chip.description[lang]}
+                  className={`restriction-chip ${isSelected ? 'active' : ''}`}
+                  onClick={() => toggleRestrictionChip(chip.code)}
+                >
+                  {chip.code}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="field field-full">
@@ -104,6 +171,96 @@ export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, on
             placeholder="IR(A) ME, PBN, LVO CAT IIIB, Night Rating, Advanced UPRT"
           />
         </div>
+      </div>
+
+      <div className="sub-block-header">
+        <div>
+          <h3>{f.icaoLanguagesHeading}</h3>
+          <p className="sub-block-hint">{f.icaoLanguagesHint}</p>
+        </div>
+        <button
+          id="add-icao-lang-btn"
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={icaoLanguages.length >= 3}
+          onClick={addIcaoLanguage}
+        >
+          <Plus size={13} aria-hidden="true" />
+          <span>{f.addIcaoLanguage}</span>
+        </button>
+      </div>
+
+      <datalist id="icao-languages-list">
+        {COMMON_ICAO_LANGUAGES.map((item) => (
+          <option key={item} value={item} />
+        ))}
+      </datalist>
+
+      <div className="repeat-list">
+        {icaoLanguages.map((entry, idx) => (
+          <div key={entry.id} className="repeat-card icao-lang-card">
+            <div className="repeat-card-head">
+              <span className="repeat-card-title">
+                {f.icaoLanguageItem} #{idx + 1}
+              </span>
+              <button
+                type="button"
+                className="btn-danger-ghost"
+                aria-label={f.deleteIcaoLanguage}
+                title={f.deleteIcaoLanguage}
+                onClick={() => updateIcaoList(removeById(icaoLanguages, entry.id))}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="field-grid-3">
+              <div className="field">
+                <label htmlFor={`icao-${entry.id}-lang`}>{f.icaoLanguageName}</label>
+                <input
+                  id={`icao-${entry.id}-lang`}
+                  list="icao-languages-list"
+                  className="input"
+                  value={entry.language}
+                  placeholder="English"
+                  onChange={(e) =>
+                    updateIcaoList(updateById(icaoLanguages, entry.id, { language: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`icao-${entry.id}-level`}>{f.icaoLevelLabel}</label>
+                <select
+                  id={`icao-${entry.id}-level`}
+                  className="input"
+                  value={entry.level}
+                  onChange={(e) =>
+                    updateIcaoList(
+                      updateById(icaoLanguages, entry.id, {
+                        level: Number(e.target.value) as 4 | 5 | 6,
+                      })
+                    )
+                  }
+                >
+                  <option value={6}>{f.icaoLevel6}</option>
+                  <option value={5}>{f.icaoLevel5}</option>
+                  <option value={4}>{f.icaoLevel4}</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor={`icao-${entry.id}-exp`}>{f.icaoExpiryLabel}</label>
+                <input
+                  id={`icao-${entry.id}-exp`}
+                  className="input mono"
+                  value={entry.expiry ?? ''}
+                  placeholder={entry.level === 6 ? f.icaoPermanentHint : 'MM/YYYY'}
+                  onChange={(e) =>
+                    updateIcaoList(updateById(icaoLanguages, entry.id, { expiry: e.target.value }))
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <div className="sub-block-header">
@@ -124,7 +281,7 @@ export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, on
             ])
           }
         >
-          <Plus size={13} />
+          <Plus size={13} aria-hidden="true" />
           <span>{f.addRating}</span>
         </button>
       </div>
@@ -143,7 +300,7 @@ export const LicensesSection: React.FC<LicensesSectionProps> = ({ lang, data, on
                 title={f.deleteRating}
                 onClick={() => updateRatings(removeById(licenses.typeRatings, tr.id))}
               >
-                <Trash2 size={14} />
+                <Trash2 size={14} aria-hidden="true" />
               </button>
             </div>
             <div className="field-grid">

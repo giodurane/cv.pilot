@@ -5,7 +5,7 @@ import { analyzeHtmlForAts, extractAtsPlainText } from './atsAnalyzer';
 
 const CLEAN_CV_HTML = renderPilotTemplate(
   'easa-classic',
-  PILOT_PRESETS[0].data.en,
+  PILOT_PRESETS[1].data.en,
   'A4',
   'en'
 );

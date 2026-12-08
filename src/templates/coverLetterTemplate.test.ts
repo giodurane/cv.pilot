@@ -6,8 +6,8 @@ import { buildPrintableHtml } from '../utils/printPdf';
 import { renderCoverLetterTemplate } from './coverLetterTemplate';
 
 describe('renderCoverLetterTemplate & getDefaultCoverLetter', () => {
-  it('renders ATS-100 valid HTML across all 3 templates, 2 formats, and 2 languages', () => {
-    const formats = ['A4', 'Letter'] as const;
+  it('renders ATS-100 valid HTML across all EASA templates, A4 format, and 2 languages', () => {
+    const formats = ['A4'] as const;
     const languages = ['en', 'es'] as const;
 
     for (const tpl of TEMPLATES) {
@@ -62,21 +62,15 @@ describe('renderCoverLetterTemplate & getDefaultCoverLetter', () => {
     }
   });
 
-  it('sets @page size rules for A4 and Letter and stays compatible with buildPrintableHtml', () => {
+  it('sets @page size rule for A4 and stays compatible with buildPrintableHtml', () => {
     const pilotData = PILOT_PRESETS[0].data.en;
     const coverLetter = getDefaultCoverLetter('en', pilotData);
 
     const a4Html = renderCoverLetterTemplate(pilotData, coverLetter, 'easa-classic', 'A4', 'en');
-    const letterHtml = renderCoverLetterTemplate(pilotData, coverLetter, 'faa-major', 'Letter', 'en');
-
     expect(a4Html).toContain('size: A4;');
-    expect(letterHtml).toContain('size: letter;');
 
     const printableA4 = buildPrintableHtml(a4Html, 'A4');
-    const printableLetter = buildPrintableHtml(letterHtml, 'Letter');
-
     expect(printableA4.match(/@page\s*\{/gi)?.length).toBe(1);
-    expect(printableLetter.match(/@page\s*\{/gi)?.length).toBe(1);
     expect(printableA4).toContain('print-color-adjust: exact');
   });
 
@@ -85,16 +79,11 @@ describe('renderCoverLetterTemplate & getDefaultCoverLetter', () => {
     const coverLetter = getDefaultCoverLetter('en', pilotData);
 
     const easa = renderCoverLetterTemplate(pilotData, coverLetter, 'easa-classic', 'A4', 'en');
-    const faa = renderCoverLetterTemplate(pilotData, coverLetter, 'faa-major', 'Letter', 'en');
     const cadet = renderCoverLetterTemplate(pilotData, coverLetter, 'cadet-frozen-atpl', 'A4', 'en');
 
     expect(easa).toContain('font-family: Arial, Helvetica, sans-serif;');
     expect(easa).toContain('text-align: left;');
     expect(easa).toContain('#0f294a');
-
-    expect(faa).toContain('font-family: Calibri, Arial, Helvetica, sans-serif;');
-    expect(faa).toContain('text-align: center;');
-    expect(faa).toContain('  |  ');
 
     expect(cadet).toContain(' · ');
     expect(cadet).toContain('#1e3a5f');
