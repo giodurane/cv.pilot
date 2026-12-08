@@ -2,7 +2,8 @@ import React, { useRef, useState } from 'react';
 import { Camera, Trash2, User } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import type { Language, PilotCVData } from '../../types/pilot';
-import { PhotoProcessError, processCandidatePhoto } from '../../utils/photoProcessor';
+import { PhotoProcessError, validateAndReadPhoto } from '../../utils/photoProcessor';
+import { PhotoCropModal } from '../PhotoCropModal';
 
 interface PersonalSectionProps {
   lang: Language;
@@ -15,6 +16,7 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({ lang, data, on
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+  const [cropImage, setCropImage] = useState<HTMLImageElement | null>(null);
 
   const updatePersonal = (field: keyof PilotCVData['personal'], value: string) => {
     onChange({ ...data, personal: { ...data.personal, [field]: value } });
@@ -28,15 +30,8 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({ lang, data, on
     setPhotoError(null);
     setIsProcessingPhoto(true);
     try {
-      const processed = await processCandidatePhoto(file);
-      onChange({
-        ...data,
-        personal: {
-          ...data.personal,
-          photo: processed,
-          showPhoto: true,
-        },
-      });
+      const decodedImg = await validateAndReadPhoto(file);
+      setCropImage(decodedImg);
     } catch (err) {
       if (err instanceof PhotoProcessError) {
         if (err.code === 'invalid_format') setPhotoError(f.photoInvalidFormat);
@@ -48,6 +43,18 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({ lang, data, on
     } finally {
       setIsProcessingPhoto(false);
     }
+  };
+
+  const handleCropApply = (croppedDataUrl: string) => {
+    setCropImage(null);
+    onChange({
+      ...data,
+      personal: {
+        ...data.personal,
+        photo: croppedDataUrl,
+        showPhoto: true,
+      },
+    });
   };
 
   const handleRemovePhoto = () => {
@@ -73,6 +80,14 @@ export const PersonalSection: React.FC<PersonalSectionProps> = ({ lang, data, on
 
   return (
     <div>
+      {cropImage && (
+        <PhotoCropModal
+          lang={lang}
+          image={cropImage}
+          onApply={handleCropApply}
+          onCancel={() => setCropImage(null)}
+        />
+      )}
       <h2 className="form-section-title">{f.personalTitle}</h2>
       <p className="form-section-desc">{f.personalDesc}</p>
 

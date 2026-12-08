@@ -80,6 +80,12 @@ export const ES_TRANSLATIONS: AppStrings = {
     photoInvalidFormat: 'Formato no válido. Usa una imagen JPG, PNG o WebP.',
     photoTooLarge: 'La imagen supera el límite de 10 MB.',
     photoProcessError: 'No se pudo procesar la imagen seleccionada.',
+    photoCropTitle: 'Ajustar foto del candidato',
+    photoCropHint: 'Arrastra la imagen para centrar tu rostro y usa el control para hacer zoom.',
+    photoZoom: 'Zoom',
+    photoReset: 'Centrar',
+    photoApply: 'Guardar foto',
+    photoCancel: 'Cancelar',
     summary: 'Perfil Profesional (Resumen ejecutivo)',
     summaryPlaceholder:
       'Resumen conciso de horas totales, flota, normativa (EASA Part-FCL / Part-CAT) y seguridad operacional...',

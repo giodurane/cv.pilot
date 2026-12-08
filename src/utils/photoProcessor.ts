@@ -1,7 +1,7 @@
 const ALLOWED_PHOTO_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_PHOTO_INPUT_BYTES = 10 * 1024 * 1024; // 10 MB
-const TARGET_WIDTH = 300;
-const TARGET_HEIGHT = 360; // 5:6 passport portrait ratio
+export const PHOTO_TARGET_WIDTH = 300;
+export const PHOTO_TARGET_HEIGHT = 360; // 5:6 passport portrait ratio
 const JPEG_QUALITY = 0.86;
 
 export class PhotoProcessError extends Error {
@@ -41,10 +41,9 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Validates, center-crops to a 5:6 passport portrait ratio (300x360),
- * and compresses a candidate photo client-side as a lightweight JPEG data URL.
+ * Validates file MIME type and size, then decodes it into an HTMLImageElement.
  */
-export async function processCandidatePhoto(file: File): Promise<string> {
+export async function validateAndReadPhoto(file: File): Promise<HTMLImageElement> {
   if (!ALLOWED_PHOTO_MIME_TYPES.has(file.type.toLowerCase())) {
     throw new PhotoProcessError(
       'invalid_format',
@@ -65,26 +64,82 @@ export async function processCandidatePhoto(file: File): Promise<string> {
     throw new PhotoProcessError('decode_failed', 'Invalid image dimensions.');
   }
 
-  const targetRatio = TARGET_WIDTH / TARGET_HEIGHT;
-  const srcRatio = srcWidth / srcHeight;
+  return img;
+}
 
-  let cropWidth = srcWidth;
-  let cropHeight = srcHeight;
-  let cropX = 0;
-  let cropY = 0;
+export interface CropLayout {
+  scaledWidth: number;
+  scaledHeight: number;
+  offsetX: number;
+  offsetY: number;
+}
 
-  if (srcRatio > targetRatio) {
-    cropWidth = Math.round(srcHeight * targetRatio);
-    cropX = Math.round((srcWidth - cropWidth) / 2);
-  } else if (srcRatio < targetRatio) {
-    cropHeight = Math.round(srcWidth / targetRatio);
-    // Bias slightly toward the top so heads/faces stay framed
-    cropY = Math.round((srcHeight - cropHeight) * 0.25);
-  }
+/**
+ * Computes scaled image dimensions and clamps pan offsets so the image
+ * always covers the entire crop frame with zero empty margins.
+ */
+export function clampCropOffsets(
+  srcWidth: number,
+  srcHeight: number,
+  zoom: number,
+  offsetX: number,
+  offsetY: number,
+  frameWidth: number = PHOTO_TARGET_WIDTH,
+  frameHeight: number = PHOTO_TARGET_HEIGHT
+): CropLayout {
+  const safeZoom = Math.min(3, Math.max(1, Number.isFinite(zoom) ? zoom : 1));
+  const coverScale = Math.max(frameWidth / srcWidth, frameHeight / srcHeight) * safeZoom;
+  const scaledWidth = srcWidth * coverScale;
+  const scaledHeight = srcHeight * coverScale;
+
+  const maxOffsetX = Math.max(0, (scaledWidth - frameWidth) / 2);
+  const maxOffsetY = Math.max(0, (scaledHeight - frameHeight) / 2);
+
+  return {
+    scaledWidth,
+    scaledHeight,
+    offsetX: Math.min(maxOffsetX, Math.max(-maxOffsetX, offsetX)),
+    offsetY: Math.min(maxOffsetY, Math.max(-maxOffsetY, offsetY)),
+  };
+}
+
+export interface CropOptions {
+  zoom: number;
+  offsetX: number;
+  offsetY: number;
+  frameWidth?: number;
+  frameHeight?: number;
+}
+
+/**
+ * Renders a decoded HTMLImageElement into a 300x360 passport-ratio JPEG data URL
+ * using the provided zoom and pan offsets (in preview frame pixels).
+ */
+export function renderCroppedPhoto(img: HTMLImageElement, options: CropOptions): string {
+  const srcWidth = img.naturalWidth || img.width;
+  const srcHeight = img.naturalHeight || img.height;
+  const frameWidth = options.frameWidth ?? PHOTO_TARGET_WIDTH;
+  const frameHeight = options.frameHeight ?? PHOTO_TARGET_HEIGHT;
+
+  const clamped = clampCropOffsets(
+    srcWidth,
+    srcHeight,
+    options.zoom,
+    options.offsetX,
+    options.offsetY,
+    frameWidth,
+    frameHeight
+  );
+
+  const scaleToTarget = PHOTO_TARGET_WIDTH / frameWidth;
+  const drawW = clamped.scaledWidth * scaleToTarget;
+  const drawH = clamped.scaledHeight * scaleToTarget;
+  const drawX = (PHOTO_TARGET_WIDTH - drawW) / 2 + clamped.offsetX * scaleToTarget;
+  const drawY = (PHOTO_TARGET_HEIGHT - drawH) / 2 + clamped.offsetY * scaleToTarget;
 
   const canvas = document.createElement('canvas');
-  canvas.width = TARGET_WIDTH;
-  canvas.height = TARGET_HEIGHT;
+  canvas.width = PHOTO_TARGET_WIDTH;
+  canvas.height = PHOTO_TARGET_HEIGHT;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
@@ -92,18 +147,17 @@ export async function processCandidatePhoto(file: File): Promise<string> {
   }
 
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, TARGET_WIDTH, TARGET_HEIGHT);
-  ctx.drawImage(
-    img,
-    cropX,
-    cropY,
-    cropWidth,
-    cropHeight,
-    0,
-    0,
-    TARGET_WIDTH,
-    TARGET_HEIGHT
-  );
+  ctx.fillRect(0, 0, PHOTO_TARGET_WIDTH, PHOTO_TARGET_HEIGHT);
+  ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
   return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+}
+
+/**
+ * Validates, auto-centers to a 5:6 passport portrait ratio (300x360),
+ * and compresses a candidate photo client-side as a lightweight JPEG data URL.
+ */
+export async function processCandidatePhoto(file: File): Promise<string> {
+  const img = await validateAndReadPhoto(file);
+  return renderCroppedPhoto(img, { zoom: 1, offsetX: 0, offsetY: 0 });
 }

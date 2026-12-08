@@ -77,6 +77,12 @@ export interface AppStrings {
     photoInvalidFormat: string;
     photoTooLarge: string;
     photoProcessError: string;
+    photoCropTitle: string;
+    photoCropHint: string;
+    photoZoom: string;
+    photoReset: string;
+    photoApply: string;
+    photoCancel: string;
     summary: string;
     summaryPlaceholder: string;
     licensesTitle: string;
@@ -429,6 +435,12 @@ const en: AppStrings = {
       photoInvalidFormat: 'Unsupported format. Please select a JPG, PNG, or WebP image.',
       photoTooLarge: 'Image is too large (max 10 MB).',
       photoProcessError: 'Could not process the selected image.',
+      photoCropTitle: 'Adjust Candidate Photo',
+      photoCropHint: 'Drag the image to center your face and use the slider to zoom.',
+      photoZoom: 'Zoom',
+      photoReset: 'Center',
+      photoApply: 'Save photo',
+      photoCancel: 'Cancel',
       summary: 'Professional Summary',
       summaryPlaceholder:
         'Concise summary of total flight hours, fleet experience, regulatory framework (EASA Part-FCL / Part-CAT) and safety record...',
