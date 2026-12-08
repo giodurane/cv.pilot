@@ -5,7 +5,6 @@ import {
   Download,
   FolderKanban,
   Globe,
-  Plane,
   Printer,
   ShieldAlert,
   ShieldCheck,
@@ -170,7 +169,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="topbar-left">
           <div className="brand">
             <div className="brand-mark" aria-hidden="true">
-              <Plane size={17} strokeWidth={2.2} />
+              <img src="./logo-mark.png" alt="" className="brand-mark-img" />
             </div>
             <div className="brand-text">
               <h1 className="brand-name">
