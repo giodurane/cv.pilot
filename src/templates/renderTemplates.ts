@@ -291,6 +291,24 @@ function buildTemplateStyles(
       margin-bottom: ${dm.sectionGap};
     }
 
+    .cv-top-info {
+      display: inline-block;
+      vertical-align: top;
+      width: calc(100% - ${density === 'compact' ? '24mm' : '27mm'});
+    }
+
+    .cv-photo {
+      display: inline-block;
+      vertical-align: top;
+      width: ${density === 'compact' ? '20mm' : '23mm'};
+      height: ${density === 'compact' ? '24mm' : '28mm'};
+      object-fit: cover;
+      border-radius: 3pt;
+      border: 0.75pt solid #cbd5e1;
+      margin: 0 0 0 4mm;
+      background: #f8fafc;
+    }
+
     h1 {
       margin: 0 0 2pt 0;
       font-size: ${density === 'compact' ? '15.5pt' : spec.h1Size};
@@ -391,22 +409,37 @@ function buildTemplateStyles(
     }`;
 }
 
+const SAFE_CV_PHOTO_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+
 function renderHeaderBlock(personal: PilotCVData['personal'], sep: string): string {
   const line1 = joinNonEmpty([personal.location, personal.phone, personal.email, personal.linkedin], sep);
   const line2 = joinNonEmpty([personal.nationality, personal.rightToWork, personal.availability], sep);
+  const showPhoto = personal.showPhoto !== false;
+  const safePhoto =
+    showPhoto && typeof personal.photo === 'string' && SAFE_CV_PHOTO_RE.test(personal.photo.trim())
+      ? personal.photo.trim()
+      : '';
 
-  return [
-    '    <div class="cv-top">',
+  const textLines = [
     `      <h1 data-field="personal.fullName">${escapeHtml(personal.fullName)}</h1>`,
     nonEmpty(personal.rankTitle)
       ? `      <p class="rank-title" data-field="personal.rankTitle">${escapeHtml(personal.rankTitle)}</p>`
       : '',
     line1 ? `      <p class="contact-line">${escapeHtml(line1)}</p>` : '',
     line2 ? `      <p class="contact-line">${escapeHtml(line2)}</p>` : '',
-    '    </div>',
   ]
     .filter(Boolean)
     .join('\n');
+
+  if (safePhoto) {
+    return [
+      '    <div class="cv-top">',
+      `      <div class="cv-top-info">\n${textLines}\n      </div><img class="cv-photo" src="${escapeHtml(safePhoto)}" alt="" />`,
+      '    </div>',
+    ].join('\n');
+  }
+
+  return ['    <div class="cv-top">', textLines, '    </div>'].join('\n');
 }
 
 function renderSummarySection(summary: string, heading: string): string {

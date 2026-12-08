@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { Camera, Trash2, User } from 'lucide-react';
 import { TRANSLATIONS } from '../../i18n/translations';
 import type { Language, PilotCVData } from '../../types/pilot';
+import { PhotoProcessError, processCandidatePhoto } from '../../utils/photoProcessor';
 
 interface PersonalSectionProps {
   lang: Language;
@@ -10,15 +12,134 @@ interface PersonalSectionProps {
 
 export const PersonalSection: React.FC<PersonalSectionProps> = ({ lang, data, onChange }) => {
   const f = TRANSLATIONS[lang].form;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
 
   const updatePersonal = (field: keyof PilotCVData['personal'], value: string) => {
     onChange({ ...data, personal: { ...data.personal, [field]: value } });
   };
 
+  const handlePhotoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setPhotoError(null);
+    setIsProcessingPhoto(true);
+    try {
+      const processed = await processCandidatePhoto(file);
+      onChange({
+        ...data,
+        personal: {
+          ...data.personal,
+          photo: processed,
+          showPhoto: true,
+        },
+      });
+    } catch (err) {
+      if (err instanceof PhotoProcessError) {
+        if (err.code === 'invalid_format') setPhotoError(f.photoInvalidFormat);
+        else if (err.code === 'too_large') setPhotoError(f.photoTooLarge);
+        else setPhotoError(f.photoProcessError);
+      } else {
+        setPhotoError(f.photoProcessError);
+      }
+    } finally {
+      setIsProcessingPhoto(false);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoError(null);
+    const nextPersonal = { ...data.personal };
+    delete nextPersonal.photo;
+    delete nextPersonal.showPhoto;
+    onChange({ ...data, personal: nextPersonal });
+  };
+
+  const handleToggleShowPhoto = (checked: boolean) => {
+    onChange({
+      ...data,
+      personal: {
+        ...data.personal,
+        showPhoto: checked,
+      },
+    });
+  };
+
+  const hasPhoto = Boolean(data.personal.photo);
+  const showPhoto = data.personal.showPhoto !== false;
+
   return (
     <div>
       <h2 className="form-section-title">{f.personalTitle}</h2>
       <p className="form-section-desc">{f.personalDesc}</p>
+
+      <div className="photo-upload-card">
+        <div className="photo-preview-box" aria-hidden="true">
+          {hasPhoto ? (
+            <img
+              src={data.personal.photo}
+              alt=""
+              className={`photo-preview-img${showPhoto ? '' : ' is-dimmed'}`}
+            />
+          ) : (
+            <User size={22} className="photo-preview-placeholder" />
+          )}
+        </div>
+
+        <div className="photo-upload-body">
+          <div className="photo-upload-header">
+            <span className="photo-upload-title">{f.photoTitle}</span>
+            <p className="photo-upload-hint">{f.photoHint}</p>
+          </div>
+
+          <div className="photo-upload-actions">
+            <input
+              ref={fileInputRef}
+              id="f-photo-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoFileChange}
+              style={{ display: 'none' }}
+            />
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={isProcessingPhoto}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Camera size={13} />
+              <span>{hasPhoto ? f.photoChange : f.photoUpload}</span>
+            </button>
+
+            {hasPhoto && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-ghost"
+                  onClick={handleRemovePhoto}
+                >
+                  <Trash2 size={13} />
+                  <span>{f.photoRemove}</span>
+                </button>
+
+                <label className="photo-toggle-label">
+                  <input
+                    type="checkbox"
+                    checked={showPhoto}
+                    onChange={(e) => handleToggleShowPhoto(e.target.checked)}
+                  />
+                  <span>{f.photoShowInCv}</span>
+                </label>
+              </>
+            )}
+          </div>
+
+          {photoError && <p className="photo-upload-error">{photoError}</p>}
+        </div>
+      </div>
 
       <div className="field-grid">
         <div className="field field-full">

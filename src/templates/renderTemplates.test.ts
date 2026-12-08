@@ -158,6 +158,26 @@ describe('renderPilotTemplate', () => {
     expect(html).toContain('margin: 9.5mm 12mm;');
     expect(spaciousHtml).toContain('margin: 15mm 17mm;');
   });
+
+  it('renders candidate photo when provided and respects showPhoto toggle', () => {
+    const samplePhoto = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+    const data = structuredClone(PILOT_PRESETS[0].data.en);
+    data.personal.photo = samplePhoto;
+    data.personal.showPhoto = true;
+
+    const htmlWithPhoto = renderPilotTemplate('cadet-frozen-atpl', data, 'A4', 'en');
+    expect(htmlWithPhoto).toContain('<img class="cv-photo"');
+    expect(htmlWithPhoto).toContain(samplePhoto);
+
+    data.personal.showPhoto = false;
+    const htmlHidden = renderPilotTemplate('cadet-frozen-atpl', data, 'A4', 'en');
+    expect(htmlHidden).not.toContain('class="cv-photo"');
+
+    data.personal.photo = 'data:image/svg+xml;base64,PHN2Zz4=';
+    data.personal.showPhoto = true;
+    const htmlSvgBlocked = renderPilotTemplate('cadet-frozen-atpl', data, 'A4', 'en');
+    expect(htmlSvgBlocked).not.toContain('class="cv-photo"');
+  });
 });
 
 describe('syncKnownFieldsFromHtml', () => {

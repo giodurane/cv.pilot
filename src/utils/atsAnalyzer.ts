@@ -247,6 +247,27 @@ function checkMedia(doc: Document, lang: Language): AtsCheckItem {
     };
   }
 
+  const candidatePhotoCount = doc.querySelectorAll('img.cv-photo').length;
+  if (count === 1 && candidatePhotoCount === 1) {
+    return {
+      id: 'no-media',
+      title: pick(lang, 'Candidate photo included', 'Foto de candidato incluida'),
+      category: 'structure',
+      status: 'warning',
+      impact: 5,
+      message: pick(
+        lang,
+        'A passport-style candidate photo is included in the CV header.',
+        'Se ha incluido una fotografía tipo carnet en la cabecera del CV.'
+      ),
+      suggestion: pick(
+        lang,
+        'Recommended for European or Middle East carriers that request a headshot. Toggle off "Show photo in CV" when applying through strict US/UK ATS portals.',
+        'Recomendado para aerolíneas europeas o de Oriente Medio que solicitan fotografía. Desactiva "Mostrar foto en el CV" en portales ATS estrictos (EE. UU./UK).'
+      ),
+    };
+  }
+
   return {
     id: 'no-media',
     title: pick(lang, 'Images, graphics, or SVGs detected', 'Imágenes, gráficos o SVG'),

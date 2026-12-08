@@ -291,12 +291,26 @@ function asStr(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
+const SAFE_PHOTO_DATA_URL_RE =
+  /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+const MAX_PHOTO_DATA_URL_LENGTH = 200_000;
+
+export function sanitizePhotoDataUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_PHOTO_DATA_URL_LENGTH) return undefined;
+  if (!SAFE_PHOTO_DATA_URL_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
 function migratePilotCVData(rawData: PilotCVData): PilotCVData {
+
   const cloned = cloneValue(rawData);
   const personal = cloned.personal;
   const licenses = cloned.licenses;
   const fh = cloned.flightHours;
   const legacyMed = (licenses.medicalClass ?? '').trim();
+  const sanitizedPhoto = sanitizePhotoDataUrl(personal.photo);
 
   const whitelisted: PilotCVData = {
     personal: {
@@ -309,6 +323,8 @@ function migratePilotCVData(rawData: PilotCVData): PilotCVData {
       nationality: asStr(personal.nationality),
       rightToWork: asStr(personal.rightToWork),
       availability: asStr(personal.availability),
+      ...(sanitizedPhoto ? { photo: sanitizedPhoto } : {}),
+      ...(typeof personal.showPhoto === 'boolean' ? { showPhoto: personal.showPhoto } : {}),
     },
     licenses: {
       authority: normalizeEasaAuthority(licenses.authority),

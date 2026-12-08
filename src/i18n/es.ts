@@ -70,6 +70,16 @@ export const ES_TRANSLATIONS: AppStrings = {
     nationality: 'Nacionalidad / Pasaporte',
     availability: 'Disponibilidad / Preaviso',
     rightToWork: 'Derecho a trabajo (Right to Work)',
+    photoTitle: 'Foto del candidato (opcional)',
+    photoHint:
+      'Útil para aerolíneas europeas o de Oriente Medio que piden fotografía. Desactívala para portales ATS estrictos (EE. UU./UK).',
+    photoUpload: 'Subir foto',
+    photoChange: 'Cambiar foto',
+    photoRemove: 'Eliminar',
+    photoShowInCv: 'Mostrar foto en el CV',
+    photoInvalidFormat: 'Formato no válido. Usa una imagen JPG, PNG o WebP.',
+    photoTooLarge: 'La imagen supera el límite de 10 MB.',
+    photoProcessError: 'No se pudo procesar la imagen seleccionada.',
     summary: 'Perfil Profesional (Resumen ejecutivo)',
     summaryPlaceholder:
       'Resumen conciso de horas totales, flota, normativa (EASA Part-FCL / Part-CAT) y seguridad operacional...',

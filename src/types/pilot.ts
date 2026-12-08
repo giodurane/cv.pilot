@@ -91,6 +91,8 @@ export interface PilotCVData {
     nationality: string;
     rightToWork: string;
     availability: string;
+    photo?: string;
+    showPhoto?: boolean;
   };
   licenses: {
     authority: string;

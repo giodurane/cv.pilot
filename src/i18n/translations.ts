@@ -68,6 +68,15 @@ export interface AppStrings {
     nationality: string;
     availability: string;
     rightToWork: string;
+    photoTitle: string;
+    photoHint: string;
+    photoUpload: string;
+    photoChange: string;
+    photoRemove: string;
+    photoShowInCv: string;
+    photoInvalidFormat: string;
+    photoTooLarge: string;
+    photoProcessError: string;
     summary: string;
     summaryPlaceholder: string;
     licensesTitle: string;
@@ -410,6 +419,16 @@ const en: AppStrings = {
       nationality: 'Nationality / Passport',
       availability: 'Availability / Notice Period',
       rightToWork: 'Right to Work',
+      photoTitle: 'Candidate Photo (optional)',
+      photoHint:
+        'Recommended for European/Middle East carriers that request a headshot. Toggle off for strict US/UK ATS portals.',
+      photoUpload: 'Upload photo',
+      photoChange: 'Change photo',
+      photoRemove: 'Remove',
+      photoShowInCv: 'Show photo in CV',
+      photoInvalidFormat: 'Unsupported format. Please select a JPG, PNG, or WebP image.',
+      photoTooLarge: 'Image is too large (max 10 MB).',
+      photoProcessError: 'Could not process the selected image.',
       summary: 'Professional Summary',
       summaryPlaceholder:
         'Concise summary of total flight hours, fleet experience, regulatory framework (EASA Part-FCL / Part-CAT) and safety record...',

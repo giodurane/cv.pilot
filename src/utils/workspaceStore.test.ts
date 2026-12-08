@@ -12,6 +12,7 @@ import {
   importProfileFromJson,
   loadWorkspaceStore,
   renameProfile,
+  sanitizePhotoDataUrl,
   saveWorkspaceStore,
   switchProfile,
   upsertImportedProfile,
@@ -344,6 +345,15 @@ describe('workspaceStore', () => {
       expect(updated.profiles).toHaveLength(2);
       expect(updated.profiles[1].id).not.toBe(source.id);
       expect(updated.activeProfileId).toBe(updated.profiles[1].id);
+    });
+
+    it('sanitizePhotoDataUrl accepts safe raster base64 data URLs and rejects SVG, scripts, or oversized strings', () => {
+      const validJpg = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+      expect(sanitizePhotoDataUrl(validJpg)).toBe(validJpg);
+      expect(sanitizePhotoDataUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBeUndefined();
+      expect(sanitizePhotoDataUrl('javascript:alert(1)')).toBeUndefined();
+      expect(sanitizePhotoDataUrl('https://evil.example/photo.jpg')).toBeUndefined();
+      expect(sanitizePhotoDataUrl(`data:image/jpeg;base64,${'A'.repeat(210_000)}`)).toBeUndefined();
     });
   });
 });

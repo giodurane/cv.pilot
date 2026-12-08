@@ -164,4 +164,16 @@ describe('analyzeHtmlForAts', () => {
     expect(report.errorCount).toBeGreaterThanOrEqual(2);
     expect(report.score).toBeLessThan(60);
   });
+
+  it('treats a single candidate photo (img.cv-photo) as an advisory warning instead of an error', () => {
+    const withPhoto = CLEAN_CV_HTML.replace(
+      '<div class="cv-top">',
+      '<div class="cv-top"><img class="cv-photo" src="data:image/jpeg;base64,AAAA" alt="" />'
+    );
+    const report = analyzeHtmlForAts(withPhoto, 'en');
+    const mediaCheck = report.checks.find((c) => c.id === 'no-media');
+    expect(mediaCheck?.status).toBe('warning');
+    expect(report.score).toBe(95);
+    expect(report.grade).toBe('good');
+  });
 });
