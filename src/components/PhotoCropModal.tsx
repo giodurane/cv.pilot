@@ -51,6 +51,26 @@ export const PhotoCropModal: React.FC<PhotoCropModalProps> = ({
     if (!dialog.open && typeof dialog.showModal === 'function') {
       dialog.showModal();
     }
+
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+
+    const handleBackdropClick = (event: MouseEvent) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const isInside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!isInside) {
+        dialog.close();
+      }
+    };
+
+    dialog.addEventListener('click', handleBackdropClick);
+    return () => {
+      dialog.removeEventListener('click', handleBackdropClick);
+    };
   }, []);
 
   const layout = clampCropOffsets(
